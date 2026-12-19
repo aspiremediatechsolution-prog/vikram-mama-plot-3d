@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Mirzapur Enclave — 3D Realistic Plot Layout</title>
+<meta name="claude:search" content="Interactive realistic 3D plot layout of a residential land scheme at Mirzapur near Jankipuram Vistar, Lucknow.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#dce9f2;--ink:#1d241b;--panel:rgba(251,252,247,0.94);--line:rgba(40,56,36,0.16);
+  --acc:#265b36;--shadow:0 6px 20px rgba(15,28,18,0.16);
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
+  box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12181d;--ink:#eef3e7;--panel:rgba(26,32,27,0.9);--line:rgba(210,225,200,0.18);--acc:#7fd18b;
+  }
+}
+html,body{height:100%;height:100dvh;margin:0;padding:0;overflow:hidden;overscroll-behavior:none}
+body{
+  background:var(--bg);color:var(--ink);font-family:"Mukta",system-ui,-apple-system,sans-serif;
+  user-select:none;-webkit-user-select:none
+}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* Top HUD container — flow-based so brand, controls & legend NEVER overlap */
+.hud-top{
+  position:fixed;
+  top:calc(var(--safe-t) + 10px);
+  left:calc(var(--safe-l) + 12px);
+  right:calc(var(--safe-r) + 12px);
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  pointer-events:none;z-index:12
+}
+.hud-row{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;pointer-events:none
+}
+.hud-row>*{pointer-events:auto}
+
+.brand{
+  display:flex;align-items:center;gap:8px;background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;
+  padding:5px 12px;box-shadow:var(--shadow);flex-shrink:0
+}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:#2e9d4f;box-shadow:0 0 0 3px rgba(46,157,79,0.2);flex-shrink:0}
+h1{font-size:15px;margin:0;font-weight:700;letter-spacing:0.2px;line-height:1.15;white-space:nowrap}
+.sub{font-size:11px;opacity:.68;line-height:1.1;white-space:nowrap}
+
+.controls{
+  display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:auto
+}
+button{
+  font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer;
+  white-space:nowrap;flex-shrink:0;
+  box-shadow:0 3px 10px rgba(0,0,0,0.08);transition:border-color .15s,background .15s,transform .12s
+}
+button:hover{border-color:var(--acc);transform:translateY(-1px)}
+button:active{transform:scale(0.97)}
+button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+#lg{
+  display:flex;gap:8px;align-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:9px;
+  padding:5px 11px;font-size:13px;font-weight:600;box-shadow:var(--shadow);
+  pointer-events:auto;flex-shrink:0;white-space:nowrap
+}
+#lg i{width:11px;height:11px;border-radius:3px;display:inline-block;flex-shrink:0}
+#climate{
+  display:inline-flex;align-items:center;gap:6px;background:var(--panel);
+  border:1px solid var(--line);border-radius:9px;
+  padding:5px 11px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow);
+  pointer-events:none;flex-shrink:0;white-space:nowrap
+}
+#climate .c-time{font-variant-numeric:tabular-nums;opacity:.85}
+#climate .c-sep{opacity:.35}
+
+#hint{
+  position:fixed;left:50%;bottom:calc(var(--safe-b) + 14px);transform:translateX(-50%);
+  font-size:12px;opacity:.85;text-align:center;max-width:90vw;background:var(--panel);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:999px;padding:5px 14px;
+  box-shadow:0 4px 14px rgba(0,0,0,0.12);z-index:10;pointer-events:none;
+  transition:opacity 1s ease
+}
+#hint.fade{opacity:0}
+.hint-mobile{display:none}
+
+/* Plot popup card — docked bottom-right on desktop (never overlaps Drone button!) */
+#pop{
+  position:fixed;right:calc(var(--safe-r) + 18px);bottom:calc(var(--safe-b) + 18px);left:auto;transform:none;
+  width:min(340px,calc(100vw - var(--safe-l) - var(--safe-r) - 24px));
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.32);z-index:25;
+  animation:popIn .2s ease-out
+}
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+#pop[hidden]{display:none}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px}
+.ph b{font-size:21px;line-height:1.15}
+.ph button{padding:4px 10px;border-radius:8px;font-size:14px;min-width:34px;min-height:34px}
+.r{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:14px;border-bottom:1px dashed var(--line);gap:10px}
+.r:last-of-type{border-bottom:none}
+.mu{opacity:.72;font-size:13px}
+.sm{font-size:11.5px;margin-top:8px}
+.sold{color:#fff;background:#249346;padding:2px 10px;border-radius:12px;font-size:13px}
+.free{color:#fff;background:#cf3f2d;padding:2px 10px;border-radius:12px;font-size:13px}
+.ac{display:flex;gap:8px;margin-top:10px}
+.ac button{flex:1;padding:9px 10px;min-height:40px}
+.gS{border-color:#249346;color:#1d7a39}
+.gF{border-color:#cf3f2d;color:#b23121}
+@media (prefers-color-scheme:dark){
+  .gS{color:#7ee098}.gF{color:#ff8a7a}
+  button.active{color:#102114}
+}
+
+#loader{
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:#1f2f24;color:#eef4eb;z-index:50;transition:opacity .45s ease;font-size:15px;padding:20px;text-align:center
+}
+#loader.done{opacity:0;pointer-events:none}
+#cloudVeil{
+  position:fixed;inset:0;pointer-events:none;z-index:8;
+  background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,0.88) 0%,rgba(232,243,252,0.72) 55%,rgba(210,228,244,0.45) 100%);
+  opacity:0;transition:opacity 1.2s ease-out
+}
+#cloudVeil.show{opacity:0.92;transition:none}
+
+/* Tablet & Mobile (<= 820px): clean minimal top HUD, ZERO toolbar buttons */
+@media (max-width:820px){
+  .hud-top{
+    top:calc(var(--safe-t) + 8px);
+    left:calc(var(--safe-l) + 8px);
+    right:calc(var(--safe-r) + 8px);
+    gap:6px
+  }
+  .hud-row{justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .brand{padding:5px 10px;min-width:0;flex:0 1 auto}
+  h1{font-size:14px}
+  .sub{font-size:10px;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+  #lg{padding:4px 9px;font-size:12px;gap:6px}
+  #climate{padding:4px 9px;font-size:11.5px;gap:5px}
+  #hint{
+    bottom:calc(var(--safe-b) + 64px);
+    font-size:11.5px;padding:4px 12px
+  }
+  .hint-desktop{display:none}
+  .hint-mobile{display:inline}
+  body.has-pop #hint{display:none}
+  body.has-pop .drone-wrap{display:none}
+  #pop{
+    left:50%;right:auto;transform:translateX(-50%);
+    bottom:calc(var(--safe-b) + 14px);
+    width:calc(100vw - var(--safe-l) - var(--safe-r) - 16px);
+    max-width:420px;padding:12px 14px;border-radius:14px;
+    animation:popInMob .2s ease-out
+  }
+  @keyframes popInMob{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+}
+
+/* Single sleek floating Cinematic Drone button */
+.drone-wrap{
+  position:fixed;left:50%;bottom:calc(var(--safe-b) + 16px);transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;z-index:16;pointer-events:none
+}
+#droneLabel{
+  background:rgba(16,22,18,0.82);color:#f5f8f2;border:1px solid rgba(255,255,255,0.18);
+  border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;letter-spacing:0.2px;
+  white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,0.28);opacity:0;transform:translateY(4px);
+  transition:opacity .3s ease,transform .3s ease;pointer-events:none
+}
+body.drone-on #droneLabel{opacity:1;transform:translateY(0)}
+#droneBtn{
+  pointer-events:auto;display:inline-flex;align-items:center;gap:8px;
+  background:#1f4d2e;color:#fff;border:1px solid rgba(255,255,255,0.25);
+  border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:700;letter-spacing:0.2px;
+  box-shadow:0 8px 24px rgba(10,28,16,0.34);cursor:pointer;min-height:40px;
+  transition:transform .14s ease,background .2s ease,box-shadow .2s ease
+}
+#droneBtn:hover{transform:translateY(-1px);background:#265f39;border-color:rgba(255,255,255,0.4)}
+#droneBtn:active{transform:scale(0.97)}
+#droneBtn .d-dot{
+  width:8px;height:8px;border-radius:50%;background:#6ef08f;flex-shrink:0
+}
+body.drone-on #droneBtn{background:#9f2d24}
+body.drone-on #droneBtn:hover{background:#b8362b}
+body.drone-on #droneBtn .d-dot{background:#ffd7d4;animation:recPulse 1.1s infinite ease-in-out}
+@keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(0.8)}}
+body.drone-on #hint{opacity:0}
+
+/* Very narrow phones (<= 430px) */
+@media (max-width:430px){
+  .sub{display:none}
+  #lg{font-size:11.5px;padding:4px 8px;gap:5px}
+  #lg i{width:9px;height:9px}
+  #climate{font-size:11px;padding:4px 8px}
+  .brand .dot{width:8px;height:8px}
+  h1{font-size:13.5px}
+}
+
+/* Mobile Landscape (short viewport height <= 500px) */
+@media (max-height:500px) and (orientation:landscape){
+  .hud-top{top:calc(var(--safe-t) + 6px);left:calc(var(--safe-l) + 10px);right:calc(var(--safe-r) + 10px)}
+  .sub{display:none}
+  #hint{display:none}
+  #pop{
+    left:auto;right:calc(var(--safe-r) + 10px);transform:none;
+    top:calc(var(--safe-t) + 52px);bottom:auto;
+    width:min(280px,46vw);padding:10px 12px;max-height:calc(100dvh - 64px);overflow-y:auto
+  }
+  .ph b{font-size:17px}
+  .r{font-size:12.5px;padding:2px 0}
+  .ac button{padding:6px 8px;min-height:34px;font-size:12.5px}
+}
+
+/* Large Desktop (>= 1400px) */
+@media (min-width:1400px){
+  h1{font-size:16px}
+  #pop{left:auto;right:calc(var(--safe-r) + 22px);transform:none;bottom:calc(var(--safe-b) + 24px);width:340px}
+}
+</style>
+</head>
+<body>
+<div id="loader"><b>Mirzapur Enclave</b><span style="opacity:.7;font-size:13px;margin-top:4px">3D environment ban raha hai...</span></div>
+<div id="cloudVeil" class="show" aria-hidden="true"></div>
+<canvas id="c"></canvas>
+
+<div class="hud-top">
+  <div class="hud-row">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>Mirzapur Enclave</h1>
+        <div class="sub">Near Jankipuram Vistar, Lucknow</div>
+      </div>
+    </div>
+    <div id="climate" aria-live="off">
+      <span id="cIcon">🌅</span>
+      <span id="cLabel">Subah</span>
+      <span class="c-sep">·</span>
+      <span id="cTime" class="c-time">07:30 AM</span>
+      <span class="c-sep">·</span>
+      <span id="cWeather">Saaf</span>
+    </div>
+    <div id="lg">
+      <i style="background:#249346"></i><span id="cs">Bika: 0</span>
+      <i style="background:#cf3f2d"></i><span id="cf">Nahi bika: 0</span>
+    </div>
+  </div>
+</div>
+
+<div id="hint">
+  <span class="hint-desktop">Ghumao: drag · Zoom: scroll · Pan: right-drag<br>Plot ya ghar par tap karein</span>
+  <span class="hint-mobile">1 ungli: ghumao · Pinch: zoom · Plot tap karein</span>
+</div>
+
+<div class="drone-wrap">
+  <div id="droneLabel" aria-live="polite">Aerial Overview</div>
+  <button id="droneBtn" type="button" aria-pressed="false">
+    <span class="d-dot"></span>
+    <span id="droneText">Cinematic Drone Shot</span>
+  </button>
+</div>
+
+<div id="pop" hidden>
+  <div class="ph">
+    <div><b id="pt"></b><div id="pb" class="mu"></div></div>
+    <button id="bX" aria-label="Band karein">✕</button>
+  </div>
+  <div class="r"><span>Size</span><b id="pz"></b></div>
+  <div class="r"><span>Area</span><b id="pa"></b></div>
+  <div class="r"><span></span><span id="py" class="mu"></span></div>
+  <div class="r"><span>Facing</span><b id="pf"></b></div>
+  <div class="r"><span>Building</span><b id="pfl"></b></div>
+  <div class="r"><span>Status</span><b id="pst"></b></div>
+  <div class="ac">
+    <button id="bS" class="gS">Bik gaya</button>
+    <button id="bF" class="gF">Nahi bika</button>
+  </div>
+  <div class="mu sm">Size plan se approximate hai. Status browser mein save hota hai.</div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script>
+(() => {
+'use strict';
+
+// =========================================================================
+// 1. COORDINATE SYSTEM & RENDERER SETUP
+// =========================================================================
+const S = 0.1, CX = 788, CY = 1100;
+const px = (x, y, w, h) => [(x + w / 2 - CX) * S, (y + h / 2 - CY) * S, w * S, h * S];
+
+const cv = document.getElementById('c');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+R.shadowMap.enabled = true;
+R.shadowMap.type = THREE.PCFShadowMap;
+R.shadowMap.autoUpdate = false;
+R.shadowMap.needsUpdate = true;
+R.outputEncoding = THREE.sRGBEncoding;
+R.toneMapping = THREE.ACESFilmicToneMapping;
+R.toneMappingExposure = 1.04;
+
+const sc = new THREE.Scene();
+sc.fog = new THREE.FogExp2(0xd6e6f2, 0.0024);
+
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 1100);
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.enableDamping = true;
+ctl.dampingFactor = 0.065;
+ctl.maxPolarAngle = Math.PI / 2.04;
+ctl.minDistance = 12;
+ctl.maxDistance = 300;
+ctl.panSpeed = 0.85;
+
+// Deterministic PRNG for consistent realistic scene layout
+let seed = 4219;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const rrange = (a, b) => a + (b - a) * rnd();
+
+// =========================================================================
+// 2. PROCEDURAL PBR TEXTURES (ZERO EXTERNAL ASSETS)
+// =========================================================================
+function makeCanvas(w, h) {
+  const k = document.createElement('canvas');
+  k.width = w; k.height = h;
+  return [k, k.getContext('2d')];
+}
+function finishTex(k, rx, ry, isColor) {
+  const t = new THREE.CanvasTexture(k);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (rx || ry) t.repeat.set(rx || 1, ry || 1);
+  if (isColor) t.encoding = THREE.sRGBEncoding;
+  t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy ? R.capabilities.getMaxAnisotropy() : 4);
+  return t;
+}
+
+// Grass / meadow texture
+function makeGrassTex(rx, ry, tint) {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = tint || '#5f8b42';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4500; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    const v = Math.random();
+    g.fillStyle = v > 0.65 ? 'rgba(128,168,78,0.28)' : v > 0.3 ? 'rgba(65,102,42,0.28)' : 'rgba(162,150,92,0.14)';
+    g.fillRect(x, y, 2 + Math.random() * 3, 2 + Math.random() * 4);
+  }
+  for (let i = 0; i < 180; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 6 + Math.random() * 14;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, Math.random() > 0.5 ? 'rgba(145,165,86,0.18)' : 'rgba(55,86,36,0.18)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  return finishTex(k, rx, ry, true);
+}
+
+// Asphalt road texture + bump
+function makeAsphalt(rx, ry) {
+  const [k, g] = makeCanvas(256, 256);
+  const [kb, gb] = makeCanvas(256, 256);
+  g.fillStyle = '#3b3e42'; g.fillRect(0, 0, 256, 256);
+  gb.fillStyle = '#808080'; gb.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 12000; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    const s = 44 + Math.random() * 34;
+    g.fillStyle = `rgb(${s},${s + 1},${s + 3})`;
+    g.fillRect(x, y, 2, 2);
+    const b = 85 + Math.random() * 90;
+    gb.fillStyle = `rgb(${b},${b},${b})`;
+    gb.fillRect(x, y, 2, 2);
+  }
+  // Subtle dust/oil mottling
+  for (let i = 0; i < 80; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 10 + Math.random() * 22;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, Math.random() > 0.45 ? 'rgba(92,88,78,0.14)' : 'rgba(26,28,31,0.16)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  return { map: finishTex(k, rx, ry, true), bump: finishTex(kb, rx, ry, false) };
+}
+
+// Interlocking paver texture (for park paths, footpaths, driveways)
+function makePaverTex(rx, ry, c1, c2, grout) {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = grout || '#7e766b'; g.fillRect(0, 0, 256, 256);
+  const bw = 32, bh = 16;
+  for (let r = 0; r < 16; r++) {
+    for (let c = 0; c < 8; c++) {
+      const ox = (r % 2) * (bw / 2);
+      g.fillStyle = ((r + c) % 3 === 0) ? (c2 || '#b89f86') : (c1 || '#c9b7a2');
+      g.fillRect((c * bw + ox) % 256 + 1, r * bh + 1, bw - 2, bh - 2);
+      if (Math.random() > 0.5) {
+        g.fillStyle = 'rgba(255,255,255,0.06)';
+        g.fillRect((c * bw + ox) % 256 + 2, r * bh + 2, bw - 4, 4);
+      }
+    }
+  }
+  return finishTex(k, rx, ry, true);
+}
+
+// Indian brick wall texture
+function makeBrickTex(rx, ry) {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = '#c4bab0'; g.fillRect(0, 0, 256, 256);
+  const bw = 32, bh = 16;
+  for (let r = 0; r < 16; r++) {
+    const ox = (r % 2) * 16;
+    for (let c = -1; c < 9; c++) {
+      const shade = Math.random();
+      g.fillStyle = shade > 0.66 ? '#9e533b' : shade > 0.33 ? '#8c4732' : '#ad5e44';
+      g.fillRect(c * bw + ox + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+    }
+  }
+  return finishTex(k, rx, ry, true);
+}
+
+// Stucco / plaster texture for Indian houses (used with material color tint)
+function makePlasterTex(rx, ry) {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = '#f2efe9'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6500; i++) {
+    const s = 225 + Math.random() * 28;
+    g.fillStyle = `rgba(${s},${s - 2},${s - 5},0.35)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  // Faint weathering streaks
+  for (let i = 0; i < 36; i++) {
+    const x = Math.random() * 256;
+    const gr = g.createLinearGradient(0, 0, 0, 120 + Math.random() * 136);
+    gr.addColorStop(0, 'rgba(130,120,108,0.08)');
+    gr.addColorStop(1, 'rgba(130,120,108,0)');
+    g.fillStyle = gr;
+    g.fillRect(x, 0, 6 + Math.random() * 16, 256);
+  }
+  return finishTex(k, rx, ry, true);
+}
+
+// Rooftop weathered concrete texture
+function makeRoofTex() {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = '#bcbab3'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) {
+    const s = 155 + Math.random() * 48;
+    g.fillStyle = `rgba(${s},${s - 2},${s - 4},0.28)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  g.strokeStyle = 'rgba(90,88,82,0.28)'; g.lineWidth = 2;
+  for (let i = 64; i < 256; i += 64) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+  }
+  return finishTex(k, 2, 2, true);
+}
+
+// Farmland plowed furrow texture
+function makeFarmTex(base, stripe) {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 8) {
+    g.fillStyle = stripe; g.fillRect(0, y, 256, 3);
+    g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, y + 3, 256, 2);
+  }
+  for (let i = 0; i < 2500; i++) {
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(255,245,200,0.08)' : 'rgba(30,25,10,0.1)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 3, 2);
+  }
+  return finishTex(k, 4, 4, true);
+}
+
+// Solar panel grid texture
+function makeSolarTex() {
+  const [k, g] = makeCanvas(128, 128);
+  g.fillStyle = '#0f2347'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#9bb8d9'; g.lineWidth = 2;
+  for (let i = 0; i <= 128; i += 16) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(128, i); g.stroke();
+  }
+  g.strokeStyle = '#d4dce6'; g.lineWidth = 5; g.strokeRect(2, 2, 124, 124);
+  return finishTex(k, 1, 1, true);
+}
+
+// Wood slat facade texture
+function makeWoodTex() {
+  const [k, g] = makeCanvas(128, 128);
+  g.fillStyle = '#472c1a'; g.fillRect(0, 0, 128, 128);
+  for (let x = 0; x < 128; x += 12) {
+    g.fillStyle = (x / 12) % 2 === 0 ? '#7d4c2b' : '#8e5732';
+    g.fillRect(x + 1, 0, 9, 128);
+  }
+  return finishTex(k, 1, 1, true);
+}
+
+// Animated Canal Water texture
+function makeWaterTex() {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = '#1f6a82'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 420; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    const len = 18 + Math.random() * 44;
+    g.fillStyle = Math.random() > 0.4 ? 'rgba(92,175,198,0.18)' : 'rgba(18,62,78,0.22)';
+    g.fillRect(x, y, len, 2 + Math.random() * 2.5);
+  }
+  return finishTex(k, 28, 2, true);
+}
+function makeWaterBump() {
+  const [k, g] = makeCanvas(256, 256);
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 700; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(220,220,220,0.22)' : 'rgba(30,30,30,0.22)';
+    g.beginPath(); g.ellipse(x, y, 8 + Math.random() * 18, 2 + Math.random() * 3, 0, 0, Math.PI * 2); g.fill();
+  }
+  return finishTex(k, 28, 2, false);
+}
+
+// Kerb alternating texture (white & dark grey / yellow & black)
+function makeStripeTex(c1, c2, count) {
+  const [k, g] = makeCanvas(256, 32);
+  const step = 256 / count;
+  for (let i = 0; i < count; i++) {
+    g.fillStyle = i % 2 === 0 ? c1 : c2;
+    g.fillRect(i * step, 0, step, 32);
+  }
+  return finishTex(k, 1, 1, true);
+}
+
+// Create shared textures & materials
+const grassMainTex = makeGrassTex(32, 32, '#648f45');
+const grassParkTex = makeGrassTex(4, 4, '#568d3f');
+const asphaltTex = makeAsphalt(6, 1);
+const asphaltVTex = makeAsphalt(1, 6);
+const paverFootTex = makePaverTex(18, 1, '#c9bfb1', '#b4a898', '#6e6a64');
+const paverParkTex = makePaverTex(8, 8, '#c88d6f', '#b57b5e', '#766155');
+const paverDriveTex = makePaverTex(3, 3, '#c8c3ba', '#aeaaa2', '#6f6c66');
+const brickTex = makeBrickTex(8, 1);
+const plasterTex = makePlasterTex(1, 1);
+const roofTex = makeRoofTex();
+const solarTex = makeSolarTex();
+const woodTex = makeWoodTex();
+const waterTex = makeWaterTex();
+const waterBump = makeWaterBump();
+const kerbWBTex = makeStripeTex('#e8e6e0', '#3d4145', 8);
+const kerbYBTex = makeStripeTex('#eab92a', '#24272b', 8);
+
+const matGrass = new THREE.MeshStandardMaterial({ map: grassMainTex, roughness: 0.96, metalness: 0.0 });
+const matParkGrass = new THREE.MeshStandardMaterial({ map: grassParkTex, roughness: 0.94, metalness: 0.0 });
+const matAsphaltH = new THREE.MeshStandardMaterial({ map: asphaltTex.map, bumpMap: asphaltTex.bump, bumpScale: 0.08, roughness: 0.88, metalness: 0.05 });
+const matAsphaltV = new THREE.MeshStandardMaterial({ map: asphaltVTex.map, bumpMap: asphaltVTex.bump, bumpScale: 0.08, roughness: 0.88, metalness: 0.05 });
+const matFootpath = new THREE.MeshStandardMaterial({ map: paverFootTex, roughness: 0.9, metalness: 0.02 });
+const matParkPath = new THREE.MeshStandardMaterial({ map: paverParkTex, roughness: 0.88, metalness: 0.02 });
+const matDriveway = new THREE.MeshStandardMaterial({ map: paverDriveTex, roughness: 0.9, metalness: 0.02 });
+const matBrick = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.9, metalness: 0.02 });
+const matConcrete = new THREE.MeshStandardMaterial({ color: 0xcbc7be, roughness: 0.92, metalness: 0.02 });
+const matConcreteDark = new THREE.MeshStandardMaterial({ color: 0x8b8984, roughness: 0.94, metalness: 0.02 });
+const matRoof = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.92, metalness: 0.02 });
+const matWood = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.72, metalness: 0.05 });
+const matSolar = new THREE.MeshStandardMaterial({ map: solarTex, roughness: 0.18, metalness: 0.65 });
+const matIron = new THREE.MeshStandardMaterial({ color: 0x262a2e, roughness: 0.45, metalness: 0.75 });
+const matSteel = new THREE.MeshStandardMaterial({ color: 0x8e959c, roughness: 0.35, metalness: 0.8 });
+const matDoor = new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.55, metalness: 0.08 });
+const matTankBlack = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.55, metalness: 0.1 });
+const matTankBlue = new THREE.MeshStandardMaterial({ color: 0x2268a8, roughness: 0.45, metalness: 0.08 });
+const matDish = new THREE.MeshStandardMaterial({ color: 0xe6e7e9, roughness: 0.4, metalness: 0.25 });
+const matKerbWB = new THREE.MeshStandardMaterial({ map: kerbWBTex, roughness: 0.88 });
+const matKerbYB = new THREE.MeshStandardMaterial({ map: kerbYBTex, roughness: 0.85 });
+const matWater = new THREE.MeshStandardMaterial({
+  map: waterTex, bumpMap: waterBump, bumpScale: 0.12, color: 0x2e88a6,
+  roughness: 0.16, metalness: 0.25
+});
+
+// Shared emissive materials updated by Time-of-Day
+const matWindow = new THREE.MeshStandardMaterial({
+  color: 0x243b52, roughness: 0.12, metalness: 0.75, emissive: 0xffc97a, emissiveIntensity: 0.0
+});
+const matBalconyGlass = new THREE.MeshStandardMaterial({
+  color: 0x8ab8c9, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.55
+});
+const matLampBulb = new THREE.MeshStandardMaterial({
+  color: 0xfff3cf, emissive: 0xffc86b, emissiveIntensity: 0.08, roughness: 0.2
+});
+const matHeadlight = new THREE.MeshStandardMaterial({
+  color: 0xffffff, emissive: 0xfff0b8, emissiveIntensity: 0.1
+});
+const matTaillight = new THREE.MeshStandardMaterial({
+  color: 0xc92626, emissive: 0xff2a2a, emissiveIntensity: 0.15
+});
+
+// =========================================================================
+// 3. AUTOMATIC 24-HOUR SKY, SUN/MOON, CLOUDS, STARS, RAIN & CLIMATE ENGINE
+// =========================================================================
+const skyCanvas = document.createElement('canvas');
+skyCanvas.width = 64; skyCanvas.height = 64;
+const skyCtx = skyCanvas.getContext('2d');
+const skyTex = new THREE.CanvasTexture(skyCanvas);
+skyTex.encoding = THREE.sRGBEncoding;
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(520, 20, 12),
+  new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+);
+sc.add(skyDome);
+
+// Crisp 3D Starfield (fades in smoothly during dusk & night)
+const starCount = 650;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const th = Math.random() * Math.PI * 2;
+  const ph = Math.acos(0.1 + Math.random() * 0.9); // upper hemisphere only
+  const rad = 450 + Math.random() * 40;
+  starPos[i * 3] = rad * Math.sin(ph) * Math.cos(th);
+  starPos[i * 3 + 1] = rad * Math.cos(ph);
+  starPos[i * 3 + 2] = rad * Math.sin(ph) * Math.sin(th);
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xfff8e6, size: 1.9, sizeAttenuation: true, transparent: true, opacity: 0, fog: false });
+const stars = new THREE.Points(starGeo, starMat);
+sc.add(stars);
+
+// Orbiting glowing Sun & Moon discs
+const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfff2c2, fog: false });
+const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(11, 16, 12), sunDiscMat);
+sc.add(sunDisc);
+
+const sunHaloCanvas = document.createElement('canvas');
+sunHaloCanvas.width = 128; sunHaloCanvas.height = 128;
+{
+  const g = sunHaloCanvas.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+  gr.addColorStop(0, 'rgba(255,248,210,0.9)');
+  gr.addColorStop(0.32, 'rgba(255,205,120,0.42)');
+  gr.addColorStop(1, 'rgba(255,180,90,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+}
+const sunHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(sunHaloCanvas), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending
+}));
+sunHalo.scale.set(82, 82, 1);
+sunDisc.add(sunHalo);
+
+const moonDiscMat = new THREE.MeshBasicMaterial({ color: 0xe6eeff, fog: false });
+const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(8.5, 16, 12), moonDiscMat);
+sc.add(moonDisc);
+
+// 3D drifting volumetric puff clouds (lightweight detail 0)
+const cloudGroup = new THREE.Group();
+const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, fog: true });
+const cloudPuffGeo = new THREE.DodecahedronGeometry(6.5, 0);
+const clouds = [];
+for (let i = 0; i < 12; i++) {
+  const cg = new THREE.Group();
+  const puffs = 3;
+  for (let p = 0; p < puffs; p++) {
+    const m = new THREE.Mesh(cloudPuffGeo, cloudMat);
+    m.position.set((p - 1) * 9.0, (p % 2) * 2.0, (rnd() - 0.5) * 3.5);
+    m.scale.set(1.3 + rnd() * 0.4, 0.48 + rnd() * 0.18, 0.95 + rnd() * 0.3);
+    cg.add(m);
+  }
+  cg.position.set(rrange(-220, 220), rrange(68, 96), rrange(-180, 180));
+  cloudGroup.add(cg);
+  clouds.push({ grp: cg, speed: rrange(2.2, 4.4) });
+}
+sc.add(cloudGroup);
+
+// Animated diagonal rain streaks (lightweight 550 streaks)
+const rainCount = 550;
+const rainData = new Float32Array(rainCount * 6);
+const rainSpeeds = new Float32Array(rainCount);
+for (let i = 0; i < rainCount; i++) {
+  const rx = (Math.random() - 0.5) * 220;
+  const ry = Math.random() * 75;
+  const rz = (Math.random() - 0.5) * 220 + 10;
+  rainSpeeds[i] = 42 + Math.random() * 18;
+  rainData[i * 6] = rx; rainData[i * 6 + 1] = ry; rainData[i * 6 + 2] = rz;
+  rainData[i * 6 + 3] = rx - 0.5; rainData[i * 6 + 4] = ry - 2.9; rainData[i * 6 + 5] = rz;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rainData, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: 0xcbe4f5, transparent: true, opacity: 0 });
+const rainMesh = new THREE.LineSegments(rainGeo, rainMat);
+rainMesh.visible = false;
+sc.add(rainMesh);
+
+const pmrem = new THREE.PMREMGenerator(R);
+let envRT = null;
+
+// Bake lightweight neutral environment once for realistic metallic/glass reflections
+{
+  const envSc = new THREE.Scene();
+  const ec = document.createElement('canvas'); ec.width = 64; ec.height = 32;
+  const eg = ec.getContext('2d');
+  const gr = eg.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0, '#5a92cf'); gr.addColorStop(0.5, '#d8e8f5'); gr.addColorStop(1, '#5d6b52');
+  eg.fillStyle = gr; eg.fillRect(0, 0, 64, 32);
+  const et = new THREE.CanvasTexture(ec); et.encoding = THREE.sRGBEncoding;
+  envSc.add(new THREE.Mesh(new THREE.SphereGeometry(10, 12, 8), new THREE.MeshBasicMaterial({ map: et, side: THREE.BackSide })));
+  envRT = pmrem.fromScene(envSc, 0.05);
+  sc.environment = envRT.texture;
+}
+
+const hemi = new THREE.HemisphereLight(0xcde4ff, 0x6f7d58, 0.8);
+sc.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xfff4dc, 1.35);
+sun.position.set(-95, 130, 85);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.bias = -0.0008;
+sun.shadow.normalBias = 0.06;
+{
+  const c = sun.shadow.camera;
+  c.left = -105; c.right = 105; c.top = 105; c.bottom = -105; c.near = 25; c.far = 340;
+}
+sc.add(sun);
+
+const fillLight = new THREE.DirectionalLight(0x9bc4f0, 0.35);
+fillLight.position.set(100, 55, -80);
+sc.add(fillLight);
+
+// Fast soft additive glow sprite texture for street/gate/park lamps (replaces heavy PointLights!)
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = 64; glowCanvas.height = 64;
+{
+  const g = glowCanvas.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,232,165,0.95)');
+  gr.addColorStop(0.35, 'rgba(255,190,90,0.42)');
+  gr.addColorStop(1, 'rgba(255,160,40,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+}
+const lampGlowMat = new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(glowCanvas),
+  transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+});
+function addLampGlow(parent, x, y, z, scale = 5.5) {
+  const sp = new THREE.Sprite(lampGlowMat);
+  sp.position.set(x, y, z);
+  sp.scale.set(scale, scale, 1);
+  parent.add(sp);
+}
+let lastShadowUpdate = -1;
+
+// Continuous 24-hour climate keyframes
+const SKY_KEYS = [
+  { h: 0.0,  top: 0x050b18, mid: 0x0f1e38, hor: 0x1b2b42, fog: 0x111d30, sunCol: 0x9bbbf0, sunInt: 0.45, hemiSky: 0x3b5888, hemiGnd: 0x141b19, hemiInt: 0.44, exp: 1.15, water: 0x143245, win: 1.55, lamp: 2.4, car: 2.5, stars: 1.0, cloud: 0x263244 },
+  { h: 4.8,  top: 0x0d1730, mid: 0x263156, hor: 0x6a556e, fog: 0x36344a, sunCol: 0xffb388, sunInt: 0.42, hemiSky: 0x5c6896, hemiGnd: 0x262426, hemiInt: 0.50, exp: 1.10, water: 0x234459, win: 1.25, lamp: 1.9, car: 1.8, stars: 0.65, cloud: 0x5a4c60 },
+  { h: 6.2,  top: 0x3866a8, mid: 0x9e8eb0, hor: 0xf7b279, fog: 0xebbda0, sunCol: 0xffb875, sunInt: 1.05, hemiSky: 0xffd0a8, hemiGnd: 0x5e5c4a, hemiInt: 0.68, exp: 1.06, water: 0x3b7b96, win: 0.45, lamp: 0.7, car: 0.6, stars: 0.1, cloud: 0xffd9bd },
+  { h: 8.5,  top: 0x2c72bd, mid: 0x6eadde, hor: 0xd2e6f5, fog: 0xd8e8f2, sunCol: 0xfff3d6, sunInt: 1.30, hemiSky: 0xd4eaff, hemiGnd: 0x6d7d59, hemiInt: 0.82, exp: 1.03, water: 0x2b86a6, win: 0.0,  lamp: 0.05, car: 0.05, stars: 0.0, cloud: 0xffffff },
+  { h: 12.8, top: 0x1e60b5, mid: 0x5c9ee0, hor: 0xcce3f7, fog: 0xd4e6f5, sunCol: 0xfffbe8, sunInt: 1.48, hemiSky: 0xdef0ff, hemiGnd: 0x738259, hemiInt: 0.90, exp: 1.00, water: 0x2891b0, win: 0.0,  lamp: 0.0, car: 0.0, stars: 0.0, cloud: 0xffffff },
+  { h: 16.0, top: 0x2c6eb5, mid: 0x76a3cc, hor: 0xedd5b8, fog: 0xe6dac5, sunCol: 0xffe2b0, sunInt: 1.32, hemiSky: 0xffe4c4, hemiGnd: 0x69644f, hemiInt: 0.78, exp: 1.03, water: 0x2e8299, win: 0.1,  lamp: 0.15, car: 0.1, stars: 0.0, cloud: 0xffedd6 },
+  { h: 17.8, top: 0x263b69, mid: 0x875878, hor: 0xf2935c, fog: 0xe09f79, sunCol: 0xffa65e, sunInt: 1.18, hemiSky: 0xf5b187, hemiGnd: 0x4d433d, hemiInt: 0.65, exp: 1.08, water: 0x3b6880, win: 0.95, lamp: 1.45, car: 1.5, stars: 0.2, cloud: 0xffb894 },
+  { h: 19.3, top: 0x0e1930, mid: 0x243054, hor: 0x52455c, fog: 0x24293d, sunCol: 0x8ba8de, sunInt: 0.42, hemiSky: 0x4c6191, hemiGnd: 0x1d2021, hemiInt: 0.48, exp: 1.12, water: 0x1c3d54, win: 1.45, lamp: 2.15, car: 2.2, stars: 0.78, cloud: 0x3b3e52 },
+  { h: 21.0, top: 0x050b18, mid: 0x0f1e38, hor: 0x1b2b42, fog: 0x111d30, sunCol: 0x9bbbf0, sunInt: 0.45, hemiSky: 0x3b5888, hemiGnd: 0x141b19, hemiInt: 0.44, exp: 1.15, water: 0x143245, win: 1.55, lamp: 2.4, car: 2.5, stars: 1.0, cloud: 0x263244 },
+  { h: 24.0, top: 0x050b18, mid: 0x0f1e38, hor: 0x1b2b42, fog: 0x111d30, sunCol: 0x9bbbf0, sunInt: 0.45, hemiSky: 0x3b5888, hemiGnd: 0x141b19, hemiInt: 0.44, exp: 1.15, water: 0x143245, win: 1.55, lamp: 2.4, car: 2.5, stars: 1.0, cloud: 0x263244 },
+];
+
+const _cA = new THREE.Color(), _cB = new THREE.Color(), _cRain = new THREE.Color(0x566473);
+const _skyTop = new THREE.Color(), _skyMid = new THREE.Color(), _skyHor = new THREE.Color(), _fogCol = new THREE.Color();
+const _sunCol = new THREE.Color(), _hemiSky = new THREE.Color(), _hemiGnd = new THREE.Color(), _waterCol = new THREE.Color(), _cloudCol = new THREE.Color();
+const lerp = (a, b, f) => a + (b - a) * f;
+const lerpHex = (out, h1, h2, f) => out.copy(_cA.setHex(h1)).lerp(_cB.setHex(h2), f);
+
+// Start in bright crisp morning (07:30 AM) and smoothly cycle every ~96 seconds!
+let simHour = 7.5;
+let weatherClock = 0;
+let lastSkyPaint = -1;
+const elCIcon = document.getElementById('cIcon');
+const elCLabel = document.getElementById('cLabel');
+const elCTime = document.getElementById('cTime');
+const elCWeather = document.getElementById('cWeather');
+let lastHudKey = '';
+
+function updateClimate(tNow) {
+  const h = ((simHour % 24) + 24) % 24;
+  let k0 = SKY_KEYS[0], k1 = SKY_KEYS[1];
+  for (let i = 0; i < SKY_KEYS.length - 1; i++) {
+    if (h >= SKY_KEYS[i].h && h <= SKY_KEYS[i + 1].h) {
+      k0 = SKY_KEYS[i]; k1 = SKY_KEYS[i + 1]; break;
+    }
+  }
+  const f = (h - k0.h) / Math.max(0.0001, k1.h - k0.h);
+
+  // Automatic gentle weather wave: occasional clouds & passing rain shower
+  // Peaks cleanly around weatherClock sine waves for natural unpredictable climate
+  const wWave = Math.sin(weatherClock * 0.048 - 1.1) * 0.5 + 0.5;
+  const rainAmt = Math.max(0, Math.min(1, (wWave - 0.72) / 0.22));
+  const cloudAmt = Math.max(0, Math.min(1, (wWave - 0.38) / 0.42));
+  const mistAmt = (h >= 5.2 && h <= 8.8) ? Math.sin(((h - 5.2) / 3.6) * Math.PI) * 0.55 : 0;
+
+  lerpHex(_skyTop, k0.top, k1.top, f);
+  lerpHex(_skyMid, k0.mid, k1.mid, f);
+  lerpHex(_skyHor, k0.hor, k1.hor, f);
+  lerpHex(_fogCol, k0.fog, k1.fog, f);
+  lerpHex(_sunCol, k0.sunCol, k1.sunCol, f);
+  lerpHex(_hemiSky, k0.hemiSky, k1.hemiSky, f);
+  lerpHex(_hemiGnd, k0.hemiGnd, k1.hemiGnd, f);
+  lerpHex(_waterCol, k0.water, k1.water, f);
+  lerpHex(_cloudCol, k0.cloud, k1.cloud, f);
+
+  // Darken & cool slightly during rain / overcast weather
+  if (rainAmt > 0.01) {
+    const dim = rainAmt * 0.58;
+    _skyTop.lerp(_cRain, dim);
+    _skyMid.lerp(_cRain, dim * 0.9);
+    _skyHor.lerp(_cRain, dim * 0.85);
+    _fogCol.lerp(_cRain, dim * 0.75);
+    _cloudCol.lerp(_cA.setHex(0x4a5562), rainAmt * 0.72);
+    _waterCol.lerp(_cA.setHex(0x3a5463), rainAmt * 0.5);
+  }
+
+  // Sun & Moon realistic orbital arcs across the sky dome
+  const isDay = h >= 5.6 && h <= 18.4;
+  const sunAng = ((h - 6.0) / 12.0) * Math.PI; // 0 East sunrise -> PI/2 Zenith -> PI West sunset
+  const sx = -Math.cos(sunAng) * 320;
+  const sy = Math.sin(sunAng) * 260;
+  const sz = 75 + Math.cos(sunAng * 0.5) * 40;
+  sunDisc.position.set(sx, sy, sz);
+  sunDisc.visible = sy > -14 && rainAmt < 0.85;
+  sunDiscMat.color.copy(_sunCol);
+
+  const moonAng = sunAng + Math.PI;
+  const mx = -Math.cos(moonAng) * 310;
+  const my = Math.sin(moonAng) * 245;
+  moonDisc.position.set(mx, my, -65);
+  moonDisc.visible = my > -10 && rainAmt < 0.7;
+
+  // Directional shadow light follows Sun by day, Moon by night
+  const lScale = 0.55;
+  if (isDay) {
+    sun.position.set(sx * lScale, Math.max(28, sy * lScale), sz * lScale);
+    sun.intensity = lerp(k0.sunInt, k1.sunInt, f) * (1 - rainAmt * 0.55);
+  } else {
+    sun.position.set(mx * lScale, Math.max(45, my * lScale), -55);
+    sun.intensity = lerp(k0.sunInt, k1.sunInt, f) * (1 - rainAmt * 0.35);
+  }
+  sun.color.copy(_sunCol);
+
+  hemi.color.copy(_hemiSky);
+  hemi.groundColor.copy(_hemiGnd);
+  hemi.intensity = lerp(k0.hemiInt, k1.hemiInt, f) * (1 - rainAmt * 0.16);
+  fillLight.intensity = 0.32 * (1 - rainAmt * 0.25);
+
+  sc.fog.color.copy(_fogCol);
+  sc.fog.density = 0.0020 + mistAmt * 0.0016 + rainAmt * 0.0024 + (isDay ? 0 : 0.0008);
+  R.toneMappingExposure = lerp(k0.exp, k1.exp, f) + rainAmt * 0.08;
+
+  // Emissive lights + soft additive lamp glow automatically turn on in Shaam / Raat / Baarish!
+  const rainLightBoost = rainAmt * 0.65;
+  matWindow.emissiveIntensity = Math.min(1.65, lerp(k0.win, k1.win, f) + rainLightBoost);
+  matLampBulb.emissiveIntensity = Math.min(2.6, lerp(k0.lamp, k1.lamp, f) + rainLightBoost * 1.1);
+  matHeadlight.emissiveIntensity = Math.min(2.6, lerp(k0.car, k1.car, f) + rainLightBoost * 1.2);
+  matTaillight.emissiveIntensity = Math.min(2.1, lerp(k0.car, k1.car, f) * 0.8 + 0.18 + rainLightBoost * 0.8);
+  lampGlowMat.opacity = Math.min(0.85, Math.max(0, (matLampBulb.emissiveIntensity - 0.35) * 0.42));
+
+  // Refresh directional shadow map ~2x/sec instead of every single frame (huge FPS boost!)
+  if (tNow - lastShadowUpdate > 0.45) {
+    lastShadowUpdate = tNow;
+    R.shadowMap.needsUpdate = true;
+  }
+
+  // Canal water tint & wet asphalt sheen when raining!
+  matWater.color.copy(_waterCol);
+  const wetRough = 0.88 - rainAmt * 0.56;
+  matAsphaltH.roughness = wetRough;
+  matAsphaltV.roughness = wetRough;
+
+  // Stars, Clouds & Rain visibility
+  starMat.opacity = Math.max(0, lerp(k0.stars, k1.stars, f) * (1 - cloudAmt * 0.85));
+  cloudMat.color.copy(_cloudCol);
+  cloudMat.opacity = 0.34 + cloudAmt * 0.44 + rainAmt * 0.18;
+  rainMesh.visible = rainAmt > 0.04;
+  rainMat.opacity = rainAmt * 0.52;
+
+  // Repaint sky dome gradient smoothly (~2 fps on tiny 64x64 canvas — zero lag!)
+  if (tNow - lastSkyPaint > 0.45) {
+    lastSkyPaint = tNow;
+    const g = skyCtx;
+    const gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0.0, '#' + _skyTop.getHexString());
+    gr.addColorStop(0.32, '#' + _skyMid.getHexString());
+    gr.addColorStop(0.50, '#' + _skyHor.getHexString());
+    gr.addColorStop(0.60, '#' + _fogCol.getHexString());
+    gr.addColorStop(1.0, '#' + _hemiGnd.getHexString());
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    skyTex.needsUpdate = true;
+  }
+
+  // Update minimal live clock & climate pill
+  const hr24 = Math.floor(h);
+  const mn = Math.floor((h - hr24) * 60);
+  const ampm = hr24 >= 12 ? 'PM' : 'AM';
+  const hr12 = hr24 % 12 || 12;
+  const timeStr = `${String(hr12).padStart(2, '0')}:${String(mn).padStart(2, '0')} ${ampm}`;
+  let phase = 'Raat', icon = '🌙';
+  if (h >= 5.2 && h < 10.5) { phase = 'Subah'; icon = '🌅'; }
+  else if (h >= 10.5 && h < 16.0) { phase = 'Dopahar'; icon = '☀️'; }
+  else if (h >= 16.0 && h < 19.2) { phase = 'Shaam'; icon = '🌇'; }
+  let weather = 'Saaf';
+  if (rainAmt > 0.25) { weather = 'Baarish'; icon = '🌧️'; }
+  else if (cloudAmt > 0.55) { weather = 'Baadal'; if (phase !== 'Raat') icon = '⛅'; }
+  else if (mistAmt > 0.22) { weather = 'Halki Dhund'; }
+
+  const hudKey = phase + timeStr + weather;
+  if (hudKey !== lastHudKey) {
+    lastHudKey = hudKey;
+    elCIcon.textContent = icon;
+    elCLabel.textContent = phase;
+    elCTime.textContent = timeStr;
+    elCWeather.textContent = weather;
+  }
+  return { rainAmt, cloudAmt };
+}
+
+// =========================================================================
+// 4. HELPERS
+// =========================================================================
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+function addBox(parent, w, h, d, mat, x, y, z, shadow = true) {
+  const m = new THREE.Mesh(UNIT_BOX, mat);
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  m.castShadow = shadow;
+  m.receiveShadow = shadow;
+  parent.add(m);
+  return m;
+}
+function slab(x, y, w, h, mat, ht, lift = 0, pad = 0.15) {
+  const [a, b, c, d] = px(x, y, w, h);
+  const m = new THREE.Mesh(UNIT_BOX, mat);
+  m.scale.set(Math.max(0.2, c - pad), ht, Math.max(0.2, d - pad));
+  m.position.set(a, lift + ht / 2, b);
+  m.receiveShadow = true;
+  m.castShadow = ht > 0.35;
+  sc.add(m);
+  return m;
+}
+function makeSignSprite(text, bg, fg, w, h, fontPx) {
+  const [k, g] = makeCanvas(256, 64);
+  g.fillStyle = bg;
+  roundRect(g, 2, 2, 252, 60, 10);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = fg;
+  g.font = `700 ${fontPx || 28}px Mukta, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(k), transparent: true }));
+  sp.scale.set(w, h, 1);
+  return sp;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function groundLabel(text, x, z, wd, col, rot) {
+  const [k, g] = makeCanvas(512, 128);
+  g.fillStyle = col || 'rgba(248,248,245,0.82)';
+  g.font = '700 66px Mukta, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 66);
+  const tx = new THREE.CanvasTexture(k);
+  tx.encoding = THREE.sRGBEncoding;
+  const p = new THREE.Mesh(
+    new THREE.PlaneGeometry(wd, wd / 4),
+    new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })
+  );
+  p.rotation.x = -Math.PI / 2;
+  p.rotation.z = rot || 0;
+  p.position.set(x, 0.36, z);
+  sc.add(p);
+  return p;
+}
+
+// =========================================================================
+// 5. TERRAIN, FARMLAND, CANAL & ROAD NETWORK
+// =========================================================================
+// Base meadow ground
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), matGrass);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.35;
+ground.receiveShadow = true;
+sc.add(ground);
+
+// Subtle plowed agricultural fields surrounding the colony (Lucknow outskirts feel)
+const farmMats = [
+  new THREE.MeshStandardMaterial({ map: makeFarmTex('#6b8f41', '#5a7a34'), roughness: 0.96 }),
+  new THREE.MeshStandardMaterial({ map: makeFarmTex('#c4b45e', '#ad9b48'), roughness: 0.95 }), // mustard/wheat
+  new THREE.MeshStandardMaterial({ map: makeFarmTex('#8f7553', '#755e41'), roughness: 0.98 }), // tilled soil
+  new THREE.MeshStandardMaterial({ map: makeFarmTex('#4f7e3c', '#406830'), roughness: 0.96 }), // sugarcane
+];
+const farmFields = [
+  [-125, -90, 95, 70, 0], [-25, -105, 95, 58, 1], [75, -105, 95, 60, 3], [160, -90, 80, 75, 2],
+  [-135, -10, 92, 75, 1], [-135, 35, 95, 42, 0], [135, -10, 98, 70, 0], [135, 35, 95, 42, 2],
+  [-110, 128, 88, 56, 3], [-15, 132, 95, 60, 0], [85, 130, 100, 58, 1], [175, 125, 80, 55, 2]
+];
+farmFields.forEach(f => {
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(f[2], f[3]), farmMats[f[4]]);
+  fm.rotation.x = -Math.PI / 2;
+  fm.position.set(f[0], -0.28, f[1]);
+  fm.receiveShadow = true;
+  sc.add(fm);
+  // Thin earthen bund around each field
+  const bdMat = new THREE.MeshStandardMaterial({ color: 0x7b6a4e, roughness: 0.98 });
+  addBox(sc, f[2], 0.35, 0.7, bdMat, f[0], -0.15, f[1] - f[3] / 2, false);
+  addBox(sc, 0.7, 0.35, f[3], bdMat, f[0] - f[2] / 2, -0.15, f[1], false);
+});
+
+// Canal excavation banks, concrete lining, flowing water & railings
+const canalZ = 88, canalW = 16.5;
+// Sloped canal embankment walls (concrete/brick revetment)
+const bankMat = new THREE.MeshStandardMaterial({ color: 0x9c8e77, roughness: 0.95 });
+[-1, 1].forEach(side => {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(920, 2.2, 2.8), side < 0 ? matBrick : bankMat);
+  wall.position.set(0, -0.65, canalZ + side * (canalW / 2 + 1.1));
+  wall.rotation.x = side * 0.45;
+  wall.receiveShadow = true;
+  sc.add(wall);
+  // Concrete top coping edge
+  addBox(sc, 920, 0.35, 1.1, matConcrete, 0, 0.15, canalZ + side * (canalW / 2 + 2.2), false);
+});
+// Animated water surface
+const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(920, canalW + 1.2), matWater);
+waterMesh.rotation.x = -Math.PI / 2;
+waterMesh.position.set(0, -0.22, canalZ);
+waterMesh.receiveShadow = true;
+sc.add(waterMesh);
+// Canal bund pathway on north side (between Canal Road and Canal)
+addBox(sc, 920, 0.35, 9.2, new THREE.MeshStandardMaterial({ map: makeGrassTex(40, 1, '#588540'), roughness: 0.95 }), 0, -0.16, 74.6, false);
+// Canal-side gravel/dirt track on south bank
+addBox(sc, 920, 0.18, 4.5, new THREE.MeshStandardMaterial({ color: 0xa69478, roughness: 0.96 }), 0, -0.22, 100.2, false);
+// Concrete road guard bollards along Canal Road south edge
+const bolGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.9, 8);
+for (let x = -84; x <= 84; x += 6.5) {
+  const bm = new THREE.Mesh(bolGeo, (Math.round(x) % 2 === 0) ? matKerbWB : matConcrete);
+  bm.position.set(x, 0.45, 70.6);
+  bm.castShadow = true;
+  sc.add(bm);
+}
+// Small concrete canal bridge / culvert near Chak Road junction
+const bridgeX = 68.7;
+addBox(sc, 10.5, 0.9, 25, matConcrete, bridgeX, 0.45, canalZ, true);
+addBox(sc, 7.6, 0.18, 25, matAsphaltV, bridgeX, 0.92, canalZ, false);
+[-1, 1].forEach(side => {
+  addBox(sc, 0.65, 1.35, 25, matConcrete, bridgeX + side * 4.5, 1.35, canalZ, true);
+  addBox(sc, 0.85, 0.22, 25, matKerbYB, bridgeX + side * 4.5, 2.08, canalZ, false);
+});
+// Second small pedestrian/colony culvert bridge near Main Gate
+const pBridgeX = -27.8;
+addBox(sc, 6.2, 0.7, 23.5, matConcrete, pBridgeX, 0.35, canalZ, true);
+addBox(sc, 4.6, 0.14, 23.5, matFootpath, pBridgeX, 0.72, canalZ, false);
+[-1, 1].forEach(side => {
+  addBox(sc, 0.22, 1.15, 23.5, matIron, pBridgeX + side * 2.7, 1.15, canalZ, false);
+});
+
+// Extended realistic road network matching original layout
+const roads = [
+  // Canal Road extended smoothly both directions
+  { x: -700, y: 1680, w: 3000, h: 120, hz: true, main: true },
+  // Cross horizontal road (between U and M/R/B)
+  { x: 475, y: 910, w: 960, h: 75, hz: true },
+  // Vertical road: Site A / Block M (extended down to Canal Road y=1680!)
+  { x: 475, y: 545, w: 70, h: 1135, hz: false, entry: true },
+  // Vertical road: Block M / R (extended down to Canal Road)
+  { x: 795, y: 985, w: 70, h: 695, hz: false },
+  // Vertical road: Block R / Site B (extended down to Canal Road)
+  { x: 1065, y: 985, w: 70, h: 695, hz: false },
+  // Upper block vertical road
+  { x: 865, y: 480, w: 60, h: 430, hz: false },
+  // East Chak Road (extended slightly north)
+  { x: 1430, y: 200, w: 90, h: 1480, hz: false, chak: true },
+  // West lane above Site A
+  { x: 20, y: 710, w: 455, h: 80, hz: true }
+];
+
+const lineMat = new THREE.MeshBasicMaterial({ color: 0xf1f0ea });
+const dashH = new THREE.BoxGeometry(3.2, 0.04, 0.28);
+const dashV = new THREE.BoxGeometry(0.28, 0.04, 3.2);
+const zebraH = new THREE.BoxGeometry(0.65, 0.04, 2.2);
+const zebraV = new THREE.BoxGeometry(2.2, 0.04, 0.65);
+
+roads.forEach(r => {
+  const [a, b, c, d] = px(r.x, r.y, r.w, r.h);
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(c, 0.34, d),
+    r.hz ? matAsphaltH : matAsphaltV
+  );
+  m.position.set(a, 0.14, b);
+  m.receiveShadow = true;
+  sc.add(m);
+
+  // Dashed center line
+  if (r.main) {
+    for (let x = -140; x <= 140; x += 6.5) {
+      const dm = new THREE.Mesh(dashH, lineMat);
+      dm.position.set(x, 0.32, b);
+      sc.add(dm);
+    }
+    // Solid white shoulder lines on Canal Road
+    [-1, 1].forEach(s => {
+      addBox(sc, 300, 0.03, 0.22, lineMat, 0, 0.315, b + s * (d / 2 - 0.55), false);
+    });
+    // Raised concrete footpaths on both sides of Canal Road (inside colony zone)
+    addBox(sc, 165, 0.42, 1.8, matFootpath, 0, 0.19, b - d / 2 - 0.9, false);
+    addBox(sc, 165, 0.42, 0.35, matKerbWB, 0, 0.19, b - d / 2 - 0.12, false);
+  } else {
+    const L = r.hz ? c : d;
+    for (let t = -L / 2 + 4; t < L / 2 - 3; t += 6.5) {
+      const dm = new THREE.Mesh(r.hz ? dashH : dashV, lineMat);
+      dm.position.set(r.hz ? a + t : a, 0.32, r.hz ? b : b + t);
+      sc.add(dm);
+    }
+    // Subtle concrete kerb borders
+    if (r.hz) {
+      [-1, 1].forEach(s => {
+        if (Math.abs(a) < 80) addBox(sc, c, 0.28, 0.35, matConcrete, a, 0.24, b + s * (d / 2 + 0.12), false);
+      });
+    } else {
+      [-1, 1].forEach(s => {
+        addBox(sc, 0.35, 0.28, Math.min(d, 130), matConcrete, a + s * (c / 2 + 0.12), 0.24, b, false);
+      });
+    }
+  }
+});
+
+// Zebra crossings & speed breakers at T-junctions on Canal Road
+[-27.8, 4.2, 31.2, 68.7].forEach(jx => {
+  // Zebra stripes across internal road mouth
+  for (let i = -2; i <= 2; i++) {
+    const z = new THREE.Mesh(zebraH, lineMat);
+    z.position.set(jx + i * 1.15, 0.33, 56.5);
+    sc.add(z);
+  }
+  // Yellow-black speed breaker just inside colony entrance
+  if (jx < 60) {
+    const sb = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 6.4, 8, 1, false, 0, Math.PI), matKerbYB);
+    sb.rotation.z = Math.PI / 2;
+    sb.scale.set(1, 0.35, 1.3);
+    sb.position.set(jx, 0.28, 53.2);
+    sc.add(sb);
+  }
+});
+
+// Crisp road names painted on asphalt
+groundLabel('CANAL ROAD', -6, 65.8, 22, 'rgba(245,245,240,0.68)', 0);
+groundLabel('CHAK ROAD', 68.7, 18, 18, 'rgba(245,245,240,0.68)', Math.PI / 2);
+
+// =========================================================================
+// 6. GRAND COLONY ENTRANCE GATE, SECURITY GUARDS & AUTO BOOM BARRIERS
+// =========================================================================
+const matUniformShirt = new THREE.MeshStandardMaterial({ color: 0x263f66, roughness: 0.85 });
+const matUniformPants = new THREE.MeshStandardMaterial({ color: 0x1a2638, roughness: 0.88 });
+const matVest = new THREE.MeshStandardMaterial({ color: 0xf2a91f, roughness: 0.65 });
+const matSkin = new THREE.MeshStandardMaterial({ color: 0x8d5a3b, roughness: 0.82 });
+const matCap = new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.7 });
+const matShoe = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.6 });
+const matStick = new THREE.MeshStandardMaterial({ color: 0x4d311c, roughness: 0.7 });
+
+const gateSystems = []; // { x, z, boomPivot, sigMat, openAmt, guards: [] }
+
+function buildSecurityGuard(x, z, rotY) {
+  const g = new THREE.Group();
+  g.position.set(x, 0.34, z);
+  g.rotation.y = rotY;
+
+  // Shoes & legs
+  [-0.12, 0.12].forEach(lx => {
+    addBox(g, 0.14, 0.08, 0.24, matShoe, lx, 0.04, 0.05, false);
+    addBox(g, 0.14, 0.76, 0.15, matUniformPants, lx, 0.46, 0, false);
+  });
+  // Torso (uniform shirt + reflective vest strip)
+  addBox(g, 0.42, 0.56, 0.24, matUniformShirt, 0, 1.12, 0, true);
+  addBox(g, 0.44, 0.10, 0.26, matVest, 0, 1.18, 0, false);
+  addBox(g, 0.44, 0.06, 0.26, matVest, 0, 0.94, 0, false);
+
+  // Left arm (holding small baton/lathi)
+  const lArm = new THREE.Group();
+  lArm.position.set(-0.27, 1.36, 0);
+  addBox(lArm, 0.12, 0.48, 0.12, matUniformShirt, 0, -0.22, 0, false);
+  addBox(lArm, 0.10, 0.10, 0.10, matSkin, 0, -0.49, 0, false);
+  addBox(lArm, 0.04, 0.58, 0.04, matStick, 0, -0.68, 0.12, false).rotation.x = 0.35;
+  g.add(lArm);
+
+  // Right arm (pivots up to salute when a car passes the gate!)
+  const rArm = new THREE.Group();
+  rArm.position.set(0.27, 1.36, 0);
+  addBox(rArm, 0.12, 0.48, 0.12, matUniformShirt, 0, -0.22, 0, false);
+  addBox(rArm, 0.10, 0.10, 0.10, matSkin, 0, -0.49, 0, false);
+  g.add(rArm);
+
+  // Head & peaked security cap
+  const head = new THREE.Group();
+  head.position.set(0, 1.56, 0);
+  addBox(head, 0.24, 0.26, 0.24, matSkin, 0, 0, 0, false);
+  addBox(head, 0.28, 0.12, 0.28, matCap, 0, 0.14, 0, false);
+  addBox(head, 0.26, 0.04, 0.16, matShoe, 0, 0.09, 0.16, false); // visor
+  g.add(head);
+
+  return { grp: g, rArm, head, salute: 0, phase: rnd() * Math.PI * 2 };
+}
+
+function buildEntranceGate(gx, gz, title, main) {
+  const gg = new THREE.Group();
+  gg.position.set(gx, 0, gz);
+  const span = main ? 8.2 : 7.6;
+  const pH = main ? 5.6 : 4.2;
+
+  // Twin brick/stone gate pillars
+  [-1, 1].forEach(s => {
+    addBox(gg, 1.4, pH, 1.4, matBrick, s * (span / 2), pH / 2, 0, true);
+    addBox(gg, 1.7, 0.35, 1.7, matConcrete, s * (span / 2), pH + 0.17, 0, true);
+    addBox(gg, 1.75, 0.4, 1.75, matConcrete, s * (span / 2), 0.2, 0, false);
+    // Warm gate pillar lamp globe
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), matLampBulb);
+    lamp.position.set(s * (span / 2), pH + 0.62, 0);
+    gg.add(lamp);
+    if (main) addLampGlow(gg, s * (span / 2), pH + 0.65, 0, 7.5);
+  });
+
+  if (main) {
+    // Overhead architectural arch beam + signage
+    addBox(gg, span + 2.6, 1.15, 1.2, new THREE.MeshStandardMaterial({ color: 0x264831, roughness: 0.55, metalness: 0.15 }), 0, pH + 0.45, 0, true);
+    addBox(gg, span + 3.0, 0.22, 1.55, new THREE.MeshStandardMaterial({ color: 0xc99c4a, roughness: 0.35, metalness: 0.6 }), 0, pH + 1.1, 0, true);
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 512; signCanvas.height = 80;
+    const sg = signCanvas.getContext('2d');
+    sg.fillStyle = '#1e3c28'; sg.fillRect(0, 0, 512, 80);
+    sg.strokeStyle = '#d4af5e'; sg.lineWidth = 5; sg.strokeRect(5, 5, 502, 70);
+    sg.fillStyle = '#fff5dc'; sg.font = '700 40px Mukta, sans-serif';
+    sg.textAlign = 'center'; sg.textBaseline = 'middle';
+    sg.fillText(title, 256, 42);
+    const stx = new THREE.CanvasTexture(signCanvas); stx.encoding = THREE.sRGBEncoding;
+    const sm = new THREE.MeshStandardMaterial({ map: stx, roughness: 0.45 });
+    const fSign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.0), sm);
+    fSign.position.set(0, pH + 0.45, 0.63); gg.add(fSign);
+    const bSign = fSign.clone(); bSign.position.z = -0.63; bSign.rotation.y = Math.PI; gg.add(bSign);
+
+    // Security guard cabin on right side of entrance
+    addBox(gg, 2.3, 2.7, 2.1, new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.85 }), span / 2 + 2.1, 1.35, -0.4, true);
+    addBox(gg, 2.8, 0.22, 2.6, new THREE.MeshStandardMaterial({ color: 0x325a3d, roughness: 0.6 }), span / 2 + 2.1, 2.8, -0.4, true);
+    addBox(gg, 1.3, 1.0, 0.1, matWindow, span / 2 + 2.1, 1.65, 0.66, false);
+    addBox(gg, 0.8, 1.9, 0.1, matDoor, span / 2 + 0.96, 0.95, -0.4, false);
+  } else {
+    // Minimal modern steel cross beam on secondary entrance
+    addBox(gg, span + 1.4, 0.35, 0.45, matIron, 0, pH - 0.15, 0, true);
+  }
+
+  // Automatic hinged Boom Barrier Gate with Red/Green LED indicator
+  const boxX = span / 2 - 0.92;
+  addBox(gg, 0.48, 1.15, 0.44, matKerbYB, boxX, 0.82, 0.55, false);
+  const sigMat = new THREE.MeshStandardMaterial({ color: 0xe0322b, emissive: 0xe0322b, emissiveIntensity: 1.4, roughness: 0.2 });
+  const sigBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), sigMat);
+  sigBulb.position.set(boxX, 1.48, 0.55);
+  gg.add(sigBulb);
+
+  const boomPivot = new THREE.Group();
+  boomPivot.position.set(boxX, 1.25, 0.55);
+  const barLen = span - 2.0;
+  addBox(boomPivot, barLen, 0.12, 0.12, matKerbYB, -barLen / 2, 0, 0, false);
+  gg.add(boomPivot);
+
+  // Security Guards standing on duty beside the gate!
+  const guards = [];
+  if (main) {
+    // Guard 1: right side beside boom barrier cabin (salutes entering/exiting cars!)
+    const g1 = buildSecurityGuard(span / 2 + 0.65, 1.35, -0.35);
+    gg.add(g1.grp); guards.push(g1);
+    // Guard 2: left side beside entrance pillar
+    const g2 = buildSecurityGuard(-span / 2 - 0.15, 1.35, 0.35);
+    gg.add(g2.grp); guards.push(g2);
+  } else {
+    // 1 guard on duty at secondary gates
+    const g1 = buildSecurityGuard(span / 2 - 0.2, 1.25, -0.2);
+    gg.add(g1.grp); guards.push(g1);
+  }
+
+  sc.add(gg);
+  gateSystems.push({ x: gx, z: gz, boomPivot, sigMat, openAmt: 0, guards });
+}
+buildEntranceGate(-27.8, 56.8, 'MIRZAPUR ENCLAVE', true);
+buildEntranceGate(4.2, 56.8, 'BLOCK M / R', false);
+buildEntranceGate(31.2, 56.8, 'SITE B', false);
+
+// Small roadside chai/kirana corner shop & colony map board near Canal Road
+{
+  const sx = -18, sz = 53.4;
+  addBox(sc, 4.6, 2.9, 3.2, new THREE.MeshStandardMaterial({ color: 0xebd8b8, roughness: 0.88 }), sx, 1.45, sz, true);
+  addBox(sc, 5.1, 0.25, 3.9, new THREE.MeshStandardMaterial({ color: 0x4b6a8a, roughness: 0.5 }), sx, 3.02, sz + 0.2, true);
+  // Rolling shutter & shop awning
+  addBox(sc, 3.2, 2.1, 0.12, matSteel, sx, 1.05, sz + 1.62, false);
+  const awn = addBox(sc, 3.8, 0.1, 1.35, new THREE.MeshStandardMaterial({ color: 0xb83c2b, roughness: 0.7 }), sx, 2.35, sz + 2.15, true);
+  awn.rotation.x = 0.25;
+}
+// Front low compound wall along colony Canal Road frontage (with breaks for roads!)
+[[-58, 36], [-11.5, 22], [17.7, 17], [48.2, 25]].forEach(w => {
+  addBox(sc, w[1], 1.15, 0.4, matBrick, w[0], 0.57, 56.4, true);
+  addBox(sc, w[1] + 0.2, 0.18, 0.55, matConcrete, w[0], 1.2, 56.4, false);
+});
+
+// =========================================================================
+// 7. REALISTIC MULTI-SPECIES TREES & BUSHES
+// =========================================================================
+const animatedCanopies = [];
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c412c, roughness: 0.96 });
+const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0x735b43, roughness: 0.92 });
+const foliageMats = [
+  new THREE.MeshStandardMaterial({ color: 0x2f6b2f, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x3d7f35, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x4e8f3b, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x2c5c2b, roughness: 0.90 }),
+];
+const flowerMats = [
+  new THREE.MeshStandardMaterial({ color: 0xd93f78, roughness: 0.8 }), // bougainvillea
+  new THREE.MeshStandardMaterial({ color: 0xf29f1d, roughness: 0.85 }), // marigold
+  new THREE.MeshStandardMaterial({ color: 0xf0eee8, roughness: 0.85 }), // jasmine
+];
+const geoTrunk = new THREE.CylinderGeometry(0.18, 0.34, 2.8, 6);
+const geoPalmTrunk = new THREE.CylinderGeometry(0.14, 0.25, 5.4, 6);
+const geoLeafPuff = new THREE.DodecahedronGeometry(1.55, 0);
+const geoFrond = new THREE.ConeGeometry(0.55, 2.8, 4);
+const geoBush = new THREE.DodecahedronGeometry(0.75, 0);
+
+// Collect static tree transforms into InstancedMesh (collapses ~1400 draw calls to 3!)
+const instTrunks = [];
+const instLeaves = [[], []];
+const _tmpMat = new THREE.Matrix4(), _tmpPos = new THREE.Vector3(), _tmpQuat = new THREE.Quaternion(), _tmpScl = new THREE.Vector3();
+
+function addBroadTree(x, z, scale = 1) {
+  instTrunks.push([x, 1.4 * scale, z, scale, scale, scale]);
+  const bucket = (Math.abs(Math.floor(x * 7 + z * 3))) % 2;
+  const puffs = [
+    [0, 3.4, 0, 1.25],
+    [-0.95, 2.95, 0.45, 0.92],
+    [0.9, 2.9, -0.35, 0.95],
+    [0.15, 3.9, 0.1, 0.85],
+  ];
+  for (let i = 0; i < puffs.length; i++) {
+    const p = puffs[i];
+    instLeaves[(bucket + (i % 2)) % 2].push([
+      x + p[0] * scale, p[1] * scale, z + p[2] * scale,
+      p[3] * scale, p[3] * scale * 0.82, p[3] * scale
+    ]);
+  }
+}
+
+function flushInstancedTrees() {
+  if (instTrunks.length) {
+    const tm = new THREE.InstancedMesh(geoTrunk, trunkMat, instTrunks.length);
+    for (let i = 0; i < instTrunks.length; i++) {
+      const a = instTrunks[i];
+      _tmpPos.set(a[0], a[1], a[2]); _tmpScl.set(a[3], a[4], a[5]);
+      _tmpMat.compose(_tmpPos, _tmpQuat, _tmpScl);
+      tm.setMatrixAt(i, _tmpMat);
+    }
+    tm.instanceMatrix.needsUpdate = true;
+    sc.add(tm);
+  }
+  instLeaves.forEach((arr, bi) => {
+    if (!arr.length) return;
+    const lm = new THREE.InstancedMesh(geoLeafPuff, foliageMats[bi], arr.length);
+    lm.castShadow = true;
+    for (let i = 0; i < arr.length; i++) {
+      const a = arr[i];
+      _tmpPos.set(a[0], a[1], a[2]); _tmpScl.set(a[3], a[4], a[5]);
+      _tmpMat.compose(_tmpPos, _tmpQuat, _tmpScl);
+      lm.setMatrixAt(i, _tmpMat);
+    }
+    lm.instanceMatrix.needsUpdate = true;
+    sc.add(lm);
+  });
+}
+
+function addPalmTree(x, z, scale = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const tr = new THREE.Mesh(geoPalmTrunk, palmTrunkMat);
+  tr.position.y = 2.7 * scale;
+  tr.scale.setScalar(scale);
+  tr.rotation.z = (rnd() - 0.5) * 0.12;
+  tr.castShadow = true;
+  g.add(tr);
+
+  const crown = new THREE.Group();
+  crown.position.set(tr.rotation.z * -2.2 * scale, 5.2 * scale, 0);
+  for (let i = 0; i < 7; i++) {
+    const ang = (i / 7) * Math.PI * 2 + rnd() * 0.3;
+    const f = new THREE.Mesh(geoFrond, foliageMats[i % 2 + 1]);
+    f.rotation.y = ang;
+    f.rotation.z = 1.05 + rnd() * 0.25;
+    f.scale.set(0.75 * scale, 0.95 * scale, 0.28 * scale);
+    f.position.set(Math.cos(ang) * 1.1 * scale, -0.15 * scale, Math.sin(ang) * 1.1 * scale);
+    f.castShadow = true;
+    crown.add(f);
+  }
+  g.add(crown);
+  animatedCanopies.push({ obj: crown, phase: rnd() * Math.PI * 2 });
+  sc.add(g);
+}
+
+function addBush(parent, x, y, z, scale = 1, flower = -1) {
+  const b = new THREE.Mesh(geoBush, foliageMats[Math.floor(rnd() * foliageMats.length)]);
+  b.position.set(x, y + 0.35 * scale, z);
+  b.scale.set(scale * 1.15, scale * 0.72, scale * 1.05);
+  b.receiveShadow = true;
+  parent.add(b);
+  if (flower >= 0) {
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 6, 5), flowerMats[flower % flowerMats.length]);
+      f.position.set(x + (rnd() - 0.5) * 0.8 * scale, y + 0.6 * scale, z + (rnd() - 0.5) * 0.8 * scale);
+      parent.add(f);
+    }
+  }
+}
+
+// Canal embankment avenue trees (alternating broad neem/ashoka & palms)
+for (let x = -80; x <= 80; x += 8.5) {
+  if (Math.abs(x - pBridgeX) < 5 || Math.abs(x - bridgeX) < 7) continue;
+  if (Math.abs(Math.round(x)) % 3 === 0) addPalmTree(x, 73.6, rrange(0.95, 1.25));
+  else addBroadTree(x, 74.2, rrange(0.9, 1.2), true);
+}
+// Opposite bank of canal
+for (let x = -90; x <= 90; x += 14) {
+  if (Math.abs(x - bridgeX) < 8) continue;
+  addBroadTree(x + rrange(-2, 2), 99.5 + rrange(0, 3), rrange(1.0, 1.45), false);
+}
+// East Chak Road tree line
+for (let z = -60; z <= 50; z += 10.5) {
+  addBroadTree(76.2, z, rrange(0.9, 1.2), true);
+  if (z % 21 === 0) addPalmTree(62.2, z, rrange(0.9, 1.15));
+}
+
+// Distant horizon tree rings (makes world look continuous & lush)
+for (let i = 0; i < 110; i++) {
+  const x = rrange(-190, 190);
+  const z = rrange(-145, 150);
+  if (Math.abs(x) < 82 && z > -70 && z < 105) continue;
+  addBroadTree(x, z, rrange(1.15, 1.85), false);
+}
+
+// =========================================================================
+// 8. COLONY COMMUNITY PARK, NW MANGO ORCHARD & WEST OPEN GROUND
+// =========================================================================
+// A) Community Park replacing [545, 545, 155, 155]
+let fountainJet = null;
+{
+  const [pa, pb, pw, pd] = px(545, 545, 155, 155);
+  const pg = new THREE.Group();
+  pg.position.set(pa, 0, pb);
+
+  // Lush park turf base
+  addBox(pg, pw - 0.3, 0.35, pd - 0.3, matParkGrass, 0, 0.14, 0, false);
+
+  // Low brick boundary wall + decorative wrought iron fence
+  [-1, 1].forEach(s => {
+    addBox(pg, pw - 0.2, 0.65, 0.32, matBrick, 0, 0.5, s * (pd / 2 - 0.2), true);
+    addBox(pg, pw - 0.2, 0.08, 0.12, matIron, 0, 1.25, s * (pd / 2 - 0.2), false);
+    if (s > 0) {
+      addBox(pg, 0.32, 0.65, pd - 0.2, matBrick, s * (pw / 2 - 0.2), 0.5, 0, true);
+    } else {
+      // Leave entry gap on West side facing road!
+      addBox(pg, 0.32, 0.65, 5.2, matBrick, s * (pw / 2 - 0.2), 0.5, -5.0, true);
+      addBox(pg, 0.32, 0.65, 5.2, matBrick, s * (pw / 2 - 0.2), 0.5, 5.0, true);
+      // Park gate pillars
+      addBox(pg, 0.65, 2.2, 0.65, matConcrete, -pw / 2 + 0.2, 1.1, -2.1, true);
+      addBox(pg, 0.65, 2.2, 0.65, matConcrete, -pw / 2 + 0.2, 1.1, 2.1, true);
+      addBox(pg, 0.22, 0.22, 4.6, matIron, -pw / 2 + 0.2, 2.35, 0, false);
+    }
+  });
+
+  // Circular brick jogging track
+  const track = new THREE.Mesh(new THREE.RingGeometry(4.0, 5.8, 32), matParkPath);
+  track.rotation.x = -Math.PI / 2; track.position.y = 0.375; track.receiveShadow = true; pg.add(track);
+  // Cross walkways
+  addBox(pg, pw - 0.6, 0.05, 1.9, matParkPath, 0, 0.335, 0, false);
+  addBox(pg, 1.9, 0.05, pd - 0.6, matParkPath, 0, 0.335, 0, false);
+
+  // Central Water Fountain
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.25, 0.55, 20), matConcrete);
+  rim.position.y = 0.58; rim.castShadow = true; rim.receiveShadow = true; pg.add(rim);
+  const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.78, 0.45, 20), matWater);
+  pool.position.y = 0.68; pg.add(pool);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 1.25, 10), matConcrete);
+  spout.position.y = 1.15; spout.castShadow = true; pg.add(spout);
+  fountainJet = new THREE.Mesh(
+    new THREE.ConeGeometry(0.85, 1.35, 12, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.62, side: THREE.DoubleSide })
+  );
+  fountainJet.position.y = 1.95; pg.add(fountainJet);
+
+  // Gazebo / Chhatri in corner
+  const gx = 4.6, gz = -4.6;
+  const gBase = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.0, 0.35, 6), matConcrete);
+  gBase.position.set(gx, 0.48, gz); gBase.receiveShadow = true; pg.add(gBase);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addBox(pg, 0.16, 2.4, 0.16, matConcrete, gx + Math.cos(a) * 1.4, 1.8, gz + Math.sin(a) * 1.4, true);
+  }
+  const gRoof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xb8553b, roughness: 0.72 }));
+  gRoof.position.set(gx, 3.65, gz); gRoof.castShadow = true; pg.add(gRoof);
+
+  // Wooden park benches
+  [[-3.6, 3.6, -Math.PI / 4], [3.6, 3.6, Math.PI / 4], [-3.6, -3.6, Math.PI / 4]].forEach(b => {
+    const bg = new THREE.Group();
+    bg.position.set(b[0], 0.35, b[1]); bg.rotation.y = b[2];
+    addBox(bg, 1.6, 0.12, 0.55, matWood, 0, 0.45, 0, true);
+    addBox(bg, 1.6, 0.45, 0.08, matWood, 0, 0.76, -0.24, true);
+    addBox(bg, 0.12, 0.45, 0.5, matIron, -0.65, 0.22, 0, false);
+    addBox(bg, 0.12, 0.45, 0.5, matIron, 0.65, 0.22, 0, false);
+    pg.add(bg);
+  });
+
+  // Corner trees, flowering bushes & decorative park lamps
+  [[-5.8, -5.8], [5.8, 5.8], [-5.8, 5.8]].forEach(p => {
+    addBroadTree(pa + p[0], pb + p[1], 0.78, true);
+  });
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    addBush(pg, Math.cos(a) * 6.5, 0.28, Math.sin(a) * 6.5, 0.68, i % 3);
+  }
+  [[-2.8, 0.2], [2.8, -0.2]].forEach(lp => {
+    addBox(pg, 0.12, 3.1, 0.12, matIron, lp[0], 1.85, lp[1], false);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), matLampBulb);
+    bulb.position.set(lp[0], 3.55, lp[1]); pg.add(bulb);
+    addLampGlow(pg, lp[0], 3.55, lp[1], 6.5);
+  });
+
+  const pSign = makeSignSprite('COLONY PARK', '#245d36', '#fff', 5.2, 1.3, 30);
+  pSign.position.set(0, 6.2, 0); pg.add(pSign);
+  sc.add(pg);
+}
+
+// B) NW Land [20, 545, 455, 165] -> Mango Orchard with Tube-well Shed
+{
+  const [oa, ob, ow, od] = px(20, 545, 455, 165);
+  addBox(sc, ow - 0.4, 0.3, od - 0.4, farmMats[0], oa, -0.1, ob, false);
+  for (let x = oa - ow / 2 + 4.5; x < oa + ow / 2 - 3; x += 7.5) {
+    for (let z = ob - od / 2 + 4; z < ob + od / 2 - 3; z += 7.2) {
+      addBroadTree(x + rrange(-0.6, 0.6), z + rrange(-0.6, 0.6), rrange(0.85, 1.1), true);
+    }
+  }
+  // Small rural tube-well / pump room
+  addBox(sc, 3.4, 2.4, 2.8, matBrick, oa + ow / 2 - 3.6, 1.2, ob + od / 2 - 3.2, true);
+  addBox(sc, 3.8, 0.22, 3.2, matConcrete, oa + ow / 2 - 3.6, 2.5, ob + od / 2 - 3.2, true);
+}
+
+// C) West Open Ground [20, 790, 290, 150] -> Fenced Green Future Expansion / Maidan
+{
+  const [wa, wb, ww, wd] = px(20, 790, 290, 150);
+  addBox(sc, ww - 0.4, 0.25, wd - 0.4, matParkGrass, wa, -0.05, wb, false);
+  // Rustic low brick boundary + corner trees
+  addBox(sc, ww, 0.75, 0.32, matBrick, wa, 0.35, wb - wd / 2, true);
+  addBox(sc, ww, 0.75, 0.32, matBrick, wa, 0.35, wb + wd / 2, true);
+  addBox(sc, 0.32, 0.75, wd, matBrick, wa - ww / 2, 0.35, wb, true);
+  for (let i = 0; i < 6; i++) {
+    addBush(sc, wa - ww / 2 + 3 + i * 4.2, 0, wb - wd / 2 + 1.5, 0.85, i % 3);
+  }
+  addBroadTree(wa - 8, wb + 3, 1.15);
+  addBroadTree(wa + 7, wb - 3, 0.95);
+}
+
+// Bake all broad trees (~220 trees) into just 3 GPU InstancedMesh draw calls!
+flushInstancedTrees();
+
+// Distant low-rise neighboring houses (north & east outskirts for realism)
+const nbColors = [0xe8dcc8, 0xd9cfc1, 0xdfd3c7, 0xcfd6cf, 0xe8d5c3];
+[
+  [-64, -72, 9, 6.2, 7.5], [-48, -74, 8, 9.2, 8], [18, -75, 10, 6.5, 8], [46, -74, 11, 9.6, 8.5],
+  [88, -32, 9, 6.4, 8.5], [90, -10, 10, 9.4, 9], [89, 18, 8.5, 6.2, 8], [91, 38, 10.5, 9.2, 8.5],
+  [-88, 22, 9.5, 6.6, 8.5], [-92, 4, 8, 9.0, 7.5]
+].forEach((n, i) => {
+  const mat = new THREE.MeshStandardMaterial({ map: plasterTex, color: nbColors[i % nbColors.length], roughness: 0.92 });
+  addBox(sc, n[2], n[3], n[4], mat, n[0], n[3] / 2, n[1], true);
+  addBox(sc, n[2] + 0.3, 0.35, n[4] + 0.3, matConcreteDark, n[0], n[3] + 0.17, n[1], false);
+  // Subtle lit window bands
+  addBox(sc, n[2] * 0.6, 1.1, n[4] + 0.08, matWindow, n[0], n[3] * 0.52, n[1], false);
+});
+
+// =========================================================================
+// 9. STREET LIGHTS, TRANSFORMER & OVERHEAD POWER CABLES
+// =========================================================================
+function addStreetLight(x, z, rotY, addPtLight) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotY;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 6.2, 6), matSteel);
+  pole.position.y = 3.1; g.add(pole);
+  const arm = addBox(g, 1.6, 0.12, 0.12, matSteel, 0.72, 6.05, 0, false);
+  arm.rotation.z = 0.15;
+  addBox(g, 0.65, 0.16, 0.3, matIron, 1.48, 6.18, 0, false);
+  addBox(g, 0.52, 0.09, 0.22, matLampBulb, 1.48, 6.09, 0, false);
+  if (addPtLight) addLampGlow(g, 1.48, 6.05, 0, 9.0);
+  sc.add(g);
+}
+
+const wireMat = new THREE.LineBasicMaterial({ color: 0x1e2124, transparent: true, opacity: 0.7 });
+function addPowerLine(p1, p2, sag = 0.9) {
+  const mid = new THREE.Vector3((p1.x + p2.x) / 2, (p1.y + p2.y) / 2 - sag, (p1.z + p2.z) / 2);
+  const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+  const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(12));
+  sc.add(new THREE.Line(geo, wireMat));
+}
+
+// Canal Road street lights + overhead sagging cables
+const canalPoles = [];
+for (let x = -72; x <= 72; x += 24) {
+  addStreetLight(x, 57.6, -Math.PI / 2, x % 48 === 0 || x === -24 || x === 24);
+  canalPoles.push(new THREE.Vector3(x, 5.7, 57.6));
+}
+for (let i = 0; i < canalPoles.length - 1; i++) {
+  addPowerLine(canalPoles[i], canalPoles[i + 1], 0.85);
+  addPowerLine(canalPoles[i].clone().add(new THREE.Vector3(0, -0.35, 0)), canalPoles[i + 1].clone().add(new THREE.Vector3(0, -0.35, 0)), 0.9);
+}
+
+// Internal colony road street lights (overhanging into the road!)
+[
+  { x: -24.2, rot: Math.PI },
+  { x: 0.8, rot: 0 },
+  { x: 27.8, rot: 0 }
+].forEach((r, idx) => {
+  [-32, -8, 18, 42].forEach((rz, j) => {
+    if (r.x === 0.8 && rz < -15) return;
+    if (r.x === 27.8 && rz < -15) return;
+    addStreetLight(r.x + (r.rot === 0 ? 0.15 : -0.15), rz, r.rot, j === 1 && idx < 2);
+  });
+});
+
+// East corner colony Transformer (authentic North Indian detail!)
+{
+  const tx = 61.5, tz = 53.8;
+  [-1.1, 1.1].forEach(dx => {
+    addBox(sc, 0.28, 6.2, 0.28, matConcreteDark, tx + dx, 3.1, tz, true);
+  });
+  addBox(sc, 2.8, 0.18, 0.28, matIron, tx, 2.8, tz, false);
+  addBox(sc, 2.8, 0.18, 0.28, matIron, tx, 5.6, tz, false);
+  addBox(sc, 1.6, 1.35, 1.05, new THREE.MeshStandardMaterial({ color: 0x4b5c6b, roughness: 0.55, metalness: 0.5 }), tx, 3.55, tz, true);
+  addBox(sc, 0.45, 0.5, 0.35, matKerbYB, tx + 1.5, 1.6, tz, false);
+  // Protective safety mesh base
+  addBox(sc, 3.2, 0.15, 2.0, matConcrete, tx, 0.08, tz, false);
+}
+
+// =========================================================================
+// 10. VEHICLES (ANIMATED CARS, AUTO-RICKSHAW & PARKED SCOOTERS)
+// =========================================================================
+function buildCar(color, isSUV = false) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color, roughness: 0.28, metalness: 0.45
+  });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x162433, roughness: 0.08, metalness: 0.85 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1c1e20, roughness: 0.9 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xc2c6cc, roughness: 0.3, metalness: 0.8 });
+
+  const L = isSUV ? 4.4 : 3.9, W = isSUV ? 1.85 : 1.7, H = isSUV ? 0.88 : 0.72;
+  addBox(g, W, H, L, bodyMat, 0, 0.38 + H / 2, 0, true);
+  const cabL = isSUV ? 2.65 : 2.05, cabH = isSUV ? 0.74 : 0.62;
+  addBox(g, W - 0.16, cabH, cabL, bodyMat, 0, 0.38 + H + cabH / 2 - 0.04, isSUV ? -0.25 : -0.15, true);
+  // Windows
+  addBox(g, W - 0.12, cabH - 0.16, cabL - 0.22, glassMat, 0, 0.38 + H + cabH / 2 - 0.02, isSUV ? -0.25 : -0.15, false);
+  addBox(g, W - 0.24, cabH - 0.16, cabL + 0.05, glassMat, 0, 0.38 + H + cabH / 2 - 0.02, isSUV ? -0.25 : -0.15, false);
+
+  // Wheels
+  const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 12);
+  wGeo.rotateZ(Math.PI / 2);
+  const rGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.26, 8);
+  rGeo.rotateZ(Math.PI / 2);
+  [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(w => {
+    const wm = new THREE.Mesh(wGeo, wheelMat);
+    wm.position.set(w[0] * (W / 2 - 0.02), 0.36, w[1] * (L / 2 - 0.75));
+    g.add(wm);
+    const rm = new THREE.Mesh(rGeo, rimMat);
+    rm.position.copy(wm.position);
+    g.add(rm);
+  });
+
+  // Headlights & Taillights
+  [-0.58, 0.58].forEach(lx => {
+    addBox(g, 0.32, 0.16, 0.08, matHeadlight, lx, 0.76, L / 2 + 0.02, false);
+    addBox(g, 0.34, 0.14, 0.08, matTaillight, lx, 0.78, -L / 2 - 0.02, false);
+  });
+  return g;
+}
+
+function buildAuto() {
+  const g = new THREE.Group();
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x1b7a42, roughness: 0.45, metalness: 0.2 });
+  const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf2c22e, roughness: 0.48, metalness: 0.1 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0x222629, roughness: 0.9 });
+  addBox(g, 1.32, 0.65, 2.5, greenMat, 0, 0.58, 0, true);
+  addBox(g, 1.34, 0.22, 2.52, yellowMat, 0, 0.34, 0, false);
+  addBox(g, 1.28, 0.85, 2.0, canopyMat, 0, 1.32, -0.18, true);
+  addBox(g, 1.15, 0.45, 0.08, matBalconyGlass, 0, 1.25, 0.98, false);
+  addBox(g, 0.26, 0.2, 0.08, matHeadlight, 0, 0.66, 1.26, false);
+  const wGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.16, 10);
+  wGeo.rotateZ(Math.PI / 2);
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.9 });
+  [[0, 0.95], [-0.62, -0.82], [0.62, -0.82]].forEach(p => {
+    const w = new THREE.Mesh(wGeo, wMat); w.position.set(p[0], 0.24, p[1]); g.add(w);
+  });
+  return g;
+}
+
+const movingVehicles = [];
+const carColors = [0xf5f5f2, 0xb82424, 0x2c4b75, 0x9aa1a8, 0x383c40, 0xd8a836];
+// Two-way moving traffic on Canal Road (y=1680..1800 -> center z=64)
+[
+  { dir: 1, z: 66.8, x: -75, speed: 12.5, type: 'car', col: carColors[0], suv: false },
+  { dir: 1, z: 66.8, x: 5, speed: 9.8, type: 'auto' },
+  { dir: 1, z: 66.8, x: 58, speed: 13.8, type: 'car', col: carColors[1], suv: true },
+  { dir: -1, z: 61.2, x: 75, speed: 13.2, type: 'car', col: carColors[2], suv: false },
+  { dir: -1, z: 61.2, x: -8, speed: 11.4, type: 'car', col: carColors[3], suv: true },
+  { dir: -1, z: 61.2, x: -62, speed: 10.6, type: 'car', col: carColors[4], suv: false },
+].forEach(v => {
+  const m = v.type === 'auto' ? buildAuto() : buildCar(v.col, v.suv);
+  m.position.set(v.x, 0.31, v.z);
+  m.rotation.y = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+  sc.add(m);
+  movingVehicles.push({ mesh: m, dir: v.dir, speed: v.speed, bound: 115 });
+});
+
+// Colony resident cars that actually ENTER & EXIT through the gates (triggers boom barriers & guard salute!)
+const colonyCars = [];
+const _cPos = new THREE.Vector3(), _cNext = new THREE.Vector3();
+// Loop 1: Enters Main Gate (Mirzapur Enclave) -> Site A/M Road -> Cross Road -> Exits Block M/R Gate -> Canal Road
+const loopEnterPts = [
+  [-2, 61.2], [-21, 61.2], [-26.1, 59.5], [-26.1, 52], [-26.1, 24],
+  [-26.1, -6], [-25.5, -14.2], [-18, -14.6], [-4, -14.6], [2.4, -13.8],
+  [3.1, -6], [3.1, 26], [3.1, 52], [3.1, 59.6], [1.5, 61.2]
+].map(p => new THREE.Vector3(p[0], 0.31, p[1]));
+// Loop 2: Enters Block R/Site B Gate -> Cross Road -> Exits Main Gate -> Canal Road
+const loopExitPts = [
+  [54, 61.2], [36, 61.2], [32.1, 59.4], [32.1, 52], [32.1, 24],
+  [32.1, -8], [31.2, -14.8], [16, -15.6], [-8, -15.6], [-28.2, -15.0],
+  [-29.3, -8], [-29.3, 24], [-29.3, 52], [-29.3, 59.5], [-34, 64.5],
+  [-12, 66.8], [26, 66.8], [58, 65.5], [60, 62.5]
+].map(p => new THREE.Vector3(p[0], 0.31, p[1]));
+
+[
+  { pts: loopEnterPts, u: 0.04, speed: 0.044, col: 0xf6f6f2, suv: true },
+  { pts: loopExitPts,  u: 0.36, speed: 0.036, col: 0x2a5485, suv: false },
+].forEach(c => {
+  const curve = new THREE.CatmullRomCurve3(c.pts, true, 'centripetal', 0.45);
+  const mesh = buildCar(c.col, c.suv);
+  sc.add(mesh);
+  colonyCars.push({ mesh, curve, u: c.u, speed: c.speed });
+});
+
+// Birds gently circling above the colony
+const birds = [];
+const birdMat = new THREE.MeshBasicMaterial({ color: 0x2b3036, side: THREE.DoubleSide });
+for (let i = 0; i < 8; i++) {
+  const bg = new THREE.Group();
+  const wl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.25), birdMat);
+  wl.position.x = -0.45; wl.rotation.x = -Math.PI / 2; bg.add(wl);
+  const wr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.25), birdMat);
+  wr.position.x = 0.45; wr.rotation.x = -Math.PI / 2; bg.add(wr);
+  sc.add(bg);
+  birds.push({ grp: bg, wl, wr, ang: i * 0.78, rad: 30 + (i % 3) * 14, h: 30 + (i % 4) * 5, spd: 0.22 + (i % 3) * 0.05 });
+}
+
+// =========================================================================
+// 11. PLOTS, REALISTIC INDIAN HOUSES & INTERACTIVE STATUS
+// =========================================================================
+const SOLD = 0x249346, FREE = 0xcf3f2d;
+let st = {};
+try { st = JSON.parse(localStorage.getItem('plotSold') || '{}'); } catch (e) {}
+
+const BN = {
+  A: 'Site A',
+  M: 'Beech ka block (left)',
+  R: 'Beech ka block (right)',
+  B: 'Site B',
+  U: 'Upar ka block'
+};
+
+const HOUSE_PALETTES = [
+  { wall: 0xf4ede0, trim: 0x454a50, accent: 0x9b5a3c },
+  { wall: 0xeae4d7, trim: 0x5d4a3a, accent: 0x7d4c2b },
+  { wall: 0xe3e8eb, trim: 0x38495c, accent: 0x5a738c },
+  { wall: 0xf5e5d8, trim: 0x5e3c2f, accent: 0xb85f42 },
+  { wall: 0xe5ebdf, trim: 0x3c5243, accent: 0x5c7a62 },
+  { wall: 0xeee9e2, trim: 0x3a3d42, accent: 0xb5914e },
+];
+
+const plots = [];
+const houses = [];
+const tags = [];
+const hitTargets = [];
+let showH = true, showN = true;
+
+function createPlotTag(num, x, y, z, sold) {
+  const [k, g] = makeCanvas(128, 64);
+  const tx = new THREE.CanvasTexture(k);
+  tx.encoding = THREE.sRGBEncoding;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true }));
+  sp.scale.set(3.8, 1.9, 1);
+  sp.position.set(x, y, z);
+  sp.renderOrder = 10;
+  sp.userData = { canvas: k, ctx: g, tex: tx, num, baseY: y };
+  updatePlotTag(sp, sold);
+  sc.add(sp);
+  tags.push(sp);
+  return sp;
+}
+
+function updatePlotTag(sp, sold) {
+  const { ctx: g, num, tex } = sp.userData;
+  g.clearRect(0, 0, 128, 64);
+  g.fillStyle = 'rgba(20, 26, 20, 0.84)';
+  roundRect(g, 8, 8, 112, 48, 14);
+  g.fill();
+  g.strokeStyle = sold ? '#38c763' : '#f05744';
+  g.lineWidth = 4; g.stroke();
+  // Status dot
+  g.fillStyle = sold ? '#38c763' : '#f05744';
+  g.beginPath(); g.arc(32, 32, 8.5, 0, Math.PI * 2); g.fill();
+  // Plot number
+  g.fillStyle = '#ffffff';
+  g.font = '700 32px Mukta, sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(String(num), 78, 34);
+  tex.needsUpdate = true;
+}
+
+// Shared house palette materials (6 sets instead of 177 duplicate materials!)
+const HOUSE_MATS = HOUSE_PALETTES.map(pal => ({
+  wall: new THREE.MeshStandardMaterial({ map: plasterTex, color: pal.wall, roughness: 0.88, metalness: 0.02 }),
+  trim: new THREE.MeshStandardMaterial({ color: pal.trim, roughness: 0.68, metalness: 0.1 }),
+  accent: new THREE.MeshStandardMaterial({ color: pal.accent, roughness: 0.74, metalness: 0.06 }),
+}));
+const GEO_TANK = new THREE.CylinderGeometry(0.46, 0.48, 0.95, 8);
+const GEO_DISH = new THREE.SphereGeometry(0.32, 8, 6, 0, Math.PI * 2, 0, 1.15);
+
+// Shared invisible raycast hit material (0 render cost, makes roof/balcony/mumty/porch ALL clickable!)
+const matHitInvisible = new THREE.MeshBasicMaterial({ visible: false });
+const FACING_NAMES = {
+  '0': 'South Facing',
+  '1': 'East Facing',
+  '-1': 'West Facing',
+  '2': 'North Facing',
+};
+function facingLabel(rad) {
+  const s = Math.sin(rad), c = Math.cos(rad);
+  if (s > 0.5) return FACING_NAMES['1'];
+  if (s < -0.5) return FACING_NAMES['-1'];
+  return c < 0 ? FACING_NAMES['2'] : FACING_NAMES['0'];
+}
+
+function buildRealisticHouse(plotMesh, x, y, w, h, idx, facing) {
+  const [cx, cz, worldW, worldD] = px(x, y, w, h);
+  const turn = Math.abs(Math.sin(facing)) > 0.5;
+  // Local dimensions: localW along the road frontage, localD perpendicular into the plot
+  const localW = (turn ? worldD : worldW) - 0.35;
+  const localD = (turn ? worldW : worldD) - 0.35;
+
+  const pm = HOUSE_MATS[idx % HOUSE_MATS.length];
+  const wallMat = pm.wall;
+  const trimMat = pm.trim;
+  const accMat = pm.accent;
+
+  const g = new THREE.Group();
+  g.position.set(cx, 0, cz);
+  g.rotation.y = facing;
+
+  const baseTop = 0.52;
+  // Compound boundary wall around plot perimeter (no shadow cast needed for thin low walls)
+  const bwH = 0.95;
+  addBox(g, 0.2, bwH, localD, wallMat, -localW / 2 + 0.1, baseTop + bwH / 2, 0, false);
+  addBox(g, 0.2, bwH, localD, wallMat, localW / 2 - 0.1, baseTop + bwH / 2, 0, false);
+  addBox(g, localW, bwH, 0.2, wallMat, 0, baseTop + bwH / 2, -localD / 2 + 0.1, false);
+  const gateW = Math.min(2.6, localW * 0.44);
+  const sideWallW = Math.max(0.4, (localW - gateW) / 2);
+  addBox(g, sideWallW, bwH, 0.22, wallMat, -localW / 2 + sideWallW / 2, baseTop + bwH / 2, localD / 2 - 0.12, false);
+  addBox(g, sideWallW, bwH, 0.22, wallMat, localW / 2 - sideWallW / 2, baseTop + bwH / 2, localD / 2 - 0.12, false);
+  [-1, 1].forEach(s => {
+    addBox(g, 0.36, 1.38, 0.36, accMat, s * (gateW / 2 + 0.12), baseTop + 0.69, localD / 2 - 0.12, false);
+    addBox(g, 0.44, 0.12, 0.44, matConcrete, s * (gateW / 2 + 0.12), baseTop + 1.42, localD / 2 - 0.12, false);
+  });
+  addBox(g, gateW - 0.08, 0.98, 0.08, matIron, 0, baseTop + 0.52, localD / 2 - 0.12, false);
+
+  // Paved car porch / driveway in front setback
+  const frontSetback = Math.max(1.5, localD * 0.24);
+  addBox(g, localW - 0.5, 0.06, frontSetback, matDriveway, 0, baseTop + 0.03, localD / 2 - frontSetback / 2 - 0.18, false);
+
+  if (localW > 5.8) {
+    addBush(g, -localW / 2 + 0.85, baseTop, localD / 2 - 0.95, 0.48, idx % 3);
+  }
+
+  // House footprint inside compound
+  const floors = 1 + ((idx * 5) % 3); // 1, 2, or 3 floors (G, G+1, G+2)
+  const flH = 2.75;
+  const hw = localW * 0.78;
+  const hd = localD * 0.62;
+  const ht = floors * flH;
+  const hz = -localD / 2 + hd / 2 + Math.max(0.7, localD * 0.08);
+  const frontZ = hz + hd / 2;
+
+  addBox(g, hw + 0.35, 0.32, hd + 0.35, matConcreteDark, 0, baseTop + 0.16, hz, false);
+  // Main structural mass (casts crisp shadow!)
+  const mainBody = addBox(g, hw, ht, hd, wallMat, 0, baseTop + 0.32 + ht / 2, hz, true);
+  mainBody.userData.plot = plotMesh;
+  plotMesh.userData.body = mainBody;
+  hitTargets.push(mainBody);
+
+  // Accent vertical facade cladding / louver strip
+  const stripSide = idx % 2 === 0 ? -1 : 1;
+  addBox(g, Math.min(1.25, hw * 0.24), ht - 0.15, 0.16, (idx % 3 === 0 ? matWood : accMat),
+    stripSide * (hw * 0.33), baseTop + 0.32 + ht / 2, frontZ + 0.06, false);
+
+  // Main entrance door + porch canopy
+  const dX = -stripSide * (hw * 0.12);
+  addBox(g, 0.98, 1.88, 0.12, matDoor, dX, baseTop + 0.32 + 0.94, frontZ + 0.05, false);
+  addBox(g, 1.75, 0.16, 0.95, trimMat, dX, baseTop + 0.32 + 2.15, frontZ + 0.45, false);
+
+  // Floor bands, recessed windows & cantilevered balconies (no shadow casting on small trim!)
+  for (let f = 0; f < floors; f++) {
+    const fy = baseTop + 0.32 + f * flH;
+    addBox(g, hw + 0.24, 0.18, hd + 0.24, trimMat, 0, fy + flH - 0.05, hz, false);
+
+    if (f >= 1) {
+      const balW = hw * 0.68, balD = 0.95;
+      addBox(g, balW, 0.16, balD, trimMat, 0, fy + 0.04, frontZ + balD / 2, false);
+      addBox(g, balW - 0.08, 0.72, 0.06, matBalconyGlass, 0, fy + 0.48, frontZ + balD - 0.06, false);
+      addBox(g, balW, 0.07, 0.09, matIron, 0, fy + 0.86, frontZ + balD - 0.06, false);
+      addBox(g, Math.min(1.5, balW * 0.48), 1.85, 0.1, matWindow, -stripSide * (balW * 0.12), fy + 0.95, frontZ + 0.05, false);
+    } else {
+      const wx = stripSide * (hw * 0.22);
+      if (Math.abs(wx - dX) > 0.9) {
+        addBox(g, 1.05, 1.05, 0.1, matWindow, wx, fy + 1.45, frontZ + 0.05, false);
+        addBox(g, 1.25, 0.12, 0.42, trimMat, wx, fy + 2.02, frontZ + 0.2, false);
+      }
+    }
+    [-1, 1].forEach(side => {
+      addBox(g, 0.08, 0.95, Math.min(1.3, hd * 0.28), matWindow, side * (hw / 2 + 0.03), fy + 1.48, hz + hd * 0.15, false);
+    });
+    addBox(g, Math.min(1.25, hw * 0.3), 0.95, 0.08, matWindow, 0, fy + 1.48, hz - hd / 2 - 0.03, false);
+
+    if (f >= 1 && (idx + f) % 2 === 0) {
+      addBox(g, 0.24, 0.42, 0.62, matConcrete, hw / 2 + 0.14, fy + 1.55, hz - hd * 0.16, false);
+    }
+  }
+
+  // Rooftop slab + parapet walls
+  const roofY = baseTop + 0.32 + ht;
+  addBox(g, hw + 0.16, 0.12, hd + 0.16, matRoof, 0, roofY + 0.06, hz, false);
+  const pH = 0.78;
+  addBox(g, hw + 0.2, pH, 0.18, wallMat, 0, roofY + pH / 2, hz + hd / 2, false);
+  addBox(g, hw + 0.2, pH, 0.18, wallMat, 0, roofY + pH / 2, hz - hd / 2, false);
+  addBox(g, 0.18, pH, hd, wallMat, -hw / 2, roofY + pH / 2, hz, false);
+  addBox(g, 0.18, pH, hd, wallMat, hw / 2, roofY + pH / 2, hz, false);
+
+  // Staircase Mumty on roof
+  const mW = Math.min(2.1, hw * 0.44), mD = Math.min(2.2, hd * 0.36);
+  const mx = -stripSide * (hw * 0.2), mz = hz - hd * 0.18;
+  addBox(g, mW, 2.05, mD, wallMat, mx, roofY + 1.02, mz, false);
+  addBox(g, mW + 0.28, 0.18, mD + 0.28, trimMat, mx, roofY + 2.1, mz, false);
+  addBox(g, 0.72, 1.5, 0.08, matDoor, mx, roofY + 0.78, mz + mD / 2 + 0.03, false);
+
+  // Overhead Sintex Water Tank (shared geometry!)
+  const tank = new THREE.Mesh(GEO_TANK, idx % 3 === 0 ? matTankBlue : matTankBlack);
+  tank.position.set(mx, roofY + 2.65, mz);
+  g.add(tank);
+
+  // Solar panel array on some rooftops
+  if (idx % 3 === 1 && hw > 3.6) {
+    const sp = addBox(g, Math.min(2.4, hw * 0.52), 0.08, 1.45, matSolar, stripSide * hw * 0.18, roofY + 0.65, hz + hd * 0.16, false);
+    sp.rotation.x = 0.28;
+  }
+
+  // DTH Satellite Dish (shared geometry!)
+  if (idx % 2 === 0) {
+    const dish = new THREE.Mesh(GEO_DISH, matDish);
+    dish.position.set(hw * 0.28, roofY + 1.05, hz - hd * 0.22);
+    dish.rotation.x = Math.PI * 0.65;
+    dish.rotation.z = 0.35;
+    g.add(dish);
+  }
+
+  // Parked Car inside driveway for selected larger plots
+  if (localW > 5.4 && localD > 10 && idx % 3 === 0) {
+    const pCar = buildCar(carColors[(idx + 2) % carColors.length], idx % 6 === 0);
+    pCar.scale.setScalar(0.68);
+    pCar.position.set(0.05, baseTop + 0.06, localD / 2 - frontSetback * 0.58 - 0.1);
+    g.add(pCar);
+  }
+
+  // Full-building invisible hit volume so clicking ANY part (roof, balcony, mumty, walls, yard) opens popup!
+  const hitBox = new THREE.Mesh(UNIT_BOX, matHitInvisible);
+  const fullH = (roofY - baseTop) + 2.4;
+  hitBox.scale.set(localW, fullH, localD);
+  hitBox.position.set(0, baseTop + fullH / 2, 0);
+  hitBox.userData.plot = plotMesh;
+  g.add(hitBox);
+  hitTargets.push(hitBox);
+
+  plotMesh.userData.floors = floors;
+  plotMesh.userData.facingText = facingLabel(facing);
+
+  sc.add(g);
+  houses.push(g);
+
+  // Floating plot number badge with live Sold/Unsold indicator dot
+  const tagY = roofY + (showH ? 3.9 : 1.5);
+  const tagSprite = createPlotTag(plotMesh.userData.n, cx, tagY, cz, !!st[plotMesh.userData.id]);
+  plotMesh.userData.tag = tagSprite;
+  plotMesh.userData.roofTagY = roofY + 3.9;
+  plotMesh.userData.flatTagY = 2.0;
+}
+
+function paintPlot(m) {
+  const sold = !!st[m.userData.id];
+  const col = sold ? SOLD : FREE;
+  m.material.color.setHex(col);
+  // Crisp matching hollow border rim so sold/unsold stands out immediately even with houses on
+  if (m.userData.rimMat) m.userData.rimMat.color.setHex(col);
+  if (m.userData.tag) updatePlotTag(m.userData.tag, sold);
+}
+
+function addPlot(n, x, y, w, h, grp, fw, fl, facing) {
+  const [a, b, c, d] = px(x, y, w, h);
+  const mat = new THREE.MeshStandardMaterial({ color: FREE, roughness: 0.85, metalness: 0.04 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(c - 0.18, 0.52, d - 0.18), mat);
+  m.position.set(a, 0.26, b);
+  m.receiveShadow = true;
+  m.castShadow = true;
+  sc.add(m);
+
+  // Hollow 4-sided status rim around plot edge (no z-fighting with driveway!)
+  const rimMat = new THREE.MeshBasicMaterial({ color: FREE });
+  const rimGrp = new THREE.Group();
+  const rw = c - 0.02, rd = d - 0.02, th = 0.22, rh = 0.12, ry = 0.51;
+  addBox(rimGrp, rw, rh, th, rimMat, a, ry, b - rd / 2 + th / 2, false);
+  addBox(rimGrp, rw, rh, th, rimMat, a, ry, b + rd / 2 - th / 2, false);
+  addBox(rimGrp, th, rh, rd, rimMat, a - rw / 2 + th / 2, ry, b, false);
+  addBox(rimGrp, th, rh, rd, rimMat, a + rw / 2 - th / 2, ry, b, false);
+  sc.add(rimGrp);
+
+  m.userData = { n, g: grp, id: grp + n, fw, fl, rimMat };
+  plots.push(m);
+  buildRealisticHouse(m, x, y, w, h, plots.length, facing);
+  paintPlot(m);
+}
+
+// EXACT 59 PLOTS FROM ORIGINAL LAYOUT (with accurate road-facing angles!)
+// 0 = +Z South, Math.PI = -Z North, Math.PI/2 = +X East, -Math.PI/2 = -X West
+for (let i = 0; i < 12; i++) addPlot(i + 1, 318, 760 + i * 65.8, 157, 65.8, 'A', i ? 27 : 32.5, 50, Math.PI / 2);
+[19, 18, 17, 16, 15, 14, 13].forEach((n, i) => addPlot(n, 543, 985 + i * 80.7, 125, 80.7, 'M', n == 13 ? 22 : 25, 40, -Math.PI / 2));
+[2, 3, 4, 5, 6, 7, 8].forEach((n, i) => addPlot(n, 668, 985 + i * 80.7, 127, 80.7, 'M', 25, 40, Math.PI / 2));
+[15, 14, 13, 12, 11, 10, 9].forEach((n, i) => addPlot(n, 865, 985 + i * 86.4, 110, 86.4, 'R', n == 9 ? 20 : 25, 36, -Math.PI / 2));
+[17, 18, 19, 20, 21, 22, 23].forEach((n, i) => addPlot(n, 975, 985 + i * 86.4, 90, 86.4, 'R', n == 23 ? 22 : 25, 30, Math.PI / 2));
+[28, 28, 27.83, 27.67, 27.5, 27.33, 27.17].forEach((w, i) => addPlot(24 + i, 1135, 985 + i * 89.3, 90, 89.3, 'B', 25, w, -Math.PI / 2));
+
+addPlot(1, 735, 760, 120, 150, 'U', 50, 50, 0);
+addPlot(16, 925, 760, 105, 150, 'U', 50, 35, 0);
+addPlot(20, 555, 760, 145, 150, 'U', 50, 47, 0);
+addPlot(21, 555, 700, 145, 60, 'U', 20, 47, -Math.PI / 2);
+addPlot(22, 703, 680, 152, 80, 'U', 22, 50, Math.PI / 2);
+addPlot(23, 703, 618, 152, 62, 'U', 22, 50, Math.PI / 2);
+addPlot(25, 703, 545, 152, 73, 'U', 22, 50, Math.PI / 2);
+[[26, 37], [27, 36], [28, 35.25], [29, 34.6]].forEach((v, i) => addPlot(v[0], 925, 480 + i * 70, 115, 70, 'U', 22, v[1], -Math.PI / 2));
+addPlot(24, 760, 455, 100, 85, 'U', 25, 30, Math.PI / 2);
+
+// Clean upright block signs & Compass North indicator
+[
+  ['SITE A', -40, 13, 10],
+  ['SITE B', 40, 22, 10],
+].forEach(s => {
+  const sp = makeSignSprite(s[0], 'rgba(26,56,36,0.9)', '#fff', 7.5, 1.85, 34);
+  sp.position.set(s[1], 14, s[2]); sc.add(sp);
+});
+{
+  const nCone = new THREE.Mesh(new THREE.ConeGeometry(1.8, 5.5, 16), new THREE.MeshStandardMaterial({ color: 0x2665c9, roughness: 0.4 }));
+  nCone.position.set(60, 2.75, -56); nCone.rotation.x = -Math.PI / 2; sc.add(nCone);
+  const nl = makeSignSprite('N ↑', '#1c4d9c', '#fff', 4.6, 1.5, 34);
+  nl.position.set(60, 4.5, -56); sc.add(nl);
+}
+
+// =========================================================================
+// 12. INTERACTION, POPUP & CAMERA PRESETS
+// =========================================================================
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2();
+let sel = null, dn = null;
+const pop = document.getElementById('pop');
+
+const fmt = v => (Math.round(v * 10) / 10).toString();
+function counts() {
+  const t = plots.filter(p => st[p.userData.id]).length;
+  document.getElementById('cs').textContent = 'Bika: ' + t;
+  document.getElementById('cf').textContent = 'Nahi bika: ' + (plots.length - t);
+}
+function showPop(m) {
+  const u = m.userData, area = u.fw * u.fl, sold = !!st[u.id];
+  document.getElementById('pt').textContent = 'Plot ' + u.n;
+  document.getElementById('pb').textContent = BN[u.g];
+  document.getElementById('pz').textContent = fmt(u.fw) + ' × ' + fmt(u.fl) + ' ft';
+  document.getElementById('pa').textContent = fmt(area) + ' sq ft';
+  document.getElementById('py').textContent = fmt(area / 9) + ' sq yd · ' + fmt(area * 0.0929) + ' sq m';
+  document.getElementById('pf').textContent = u.facingText || 'Road Facing';
+  document.getElementById('pfl').textContent = u.floors ? (u.floors === 1 ? 'Ground (1 Floor)' : `G+${u.floors - 1} (${u.floors} Floors)`) : 'Plot';
+  const b = document.getElementById('pst');
+  b.textContent = sold ? 'Bik gaya' : 'Nahi bika';
+  b.className = sold ? 'sold' : 'free';
+  pop.hidden = false;
+}
+function pick(m) {
+  if (sel) {
+    sel.material.emissive.setHex(0);
+    if (sel.userData.body && sel.userData.origWallMat) {
+      sel.userData.body.material.dispose();
+      sel.userData.body.material = sel.userData.origWallMat;
+    }
+  }
+  sel = m;
+  if (m) {
+    m.material.emissive.setHex(0x444444);
+    if (m.userData.body) {
+      if (!m.userData.origWallMat) m.userData.origWallMat = m.userData.body.material;
+      const hi = m.userData.origWallMat.clone();
+      hi.emissive.setHex(0x2d2d2d);
+      m.userData.body.material = hi;
+    }
+    showPop(m);
+    document.body.classList.add('has-pop');
+  } else {
+    pop.hidden = true;
+    document.body.classList.remove('has-pop');
+  }
+}
+
+// Lightweight shared light-red hover highlight shell (0 material clones, 0 lag!)
+const hoverFillMat = new THREE.MeshBasicMaterial({
+  color: 0xff6b6b, transparent: true, opacity: 0, depthWrite: false
+});
+const hoverEdgeMat = new THREE.LineBasicMaterial({
+  color: 0xff4d4d, transparent: true, opacity: 0
+});
+const hoverBox = new THREE.Group();
+const hoverFill = new THREE.Mesh(UNIT_BOX, hoverFillMat);
+const hoverEdge = new THREE.LineSegments(new THREE.EdgesGeometry(UNIT_BOX), hoverEdgeMat);
+hoverBox.add(hoverFill, hoverEdge);
+hoverBox.visible = false;
+hoverBox.renderOrder = 6;
+sc.add(hoverBox);
+
+const _hvPos = new THREE.Vector3(), _hvQuat = new THREE.Quaternion(), _hvScl = new THREE.Vector3();
+let hoveredPlot = null;
+let hoverFade = 0;
+let lastHoverCheck = 0;
+
+function updateHoverTarget(plotMesh) {
+  hoveredPlot = plotMesh;
+  if (!plotMesh) {
+    cv.style.cursor = '';
+    return;
+  }
+  cv.style.cursor = 'pointer';
+  const target = (showH && plotMesh.userData.body) ? plotMesh.userData.body : plotMesh;
+  target.updateWorldMatrix(true, false);
+  target.matrixWorld.decompose(_hvPos, _hvQuat, _hvScl);
+  hoverBox.position.copy(_hvPos);
+  hoverBox.quaternion.copy(_hvQuat);
+  hoverBox.scale.set(_hvScl.x + 0.42, _hvScl.y + 0.30, _hvScl.z + 0.42);
+  hoverBox.visible = true;
+}
+
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || activePointers.size > 0 || introActive || droneActive) return;
+  const now = performance.now();
+  if (now - lastHoverCheck < 35) return; // throttled ~28Hz for zero FPS drop
+  lastHoverCheck = now;
+  const rect = cv.getBoundingClientRect();
+  mp.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  ray.setFromCamera(mp, cam);
+  const hits = ray.intersectObjects(plots.concat(showH ? hitTargets : []));
+  const o = hits[0] && hits[0].object;
+  const plotMesh = o ? (o.userData.plot || o) : null;
+  if (plotMesh !== hoveredPlot) updateHoverTarget(plotMesh);
+});
+cv.addEventListener('pointerleave', () => updateHoverTarget(null));
+
+// Track active pointers so pinch-zoom gestures never trigger accidental plot taps
+const activePointers = new Set();
+let multiTouch = false;
+cv.addEventListener('pointerdown', e => {
+  activePointers.add(e.pointerId);
+  if (activePointers.size > 1) multiTouch = true;
+  dn = [e.clientX, e.clientY];
+});
+cv.addEventListener('pointercancel', e => {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size === 0) multiTouch = false;
+});
+cv.addEventListener('pointerup', e => {
+  activePointers.delete(e.pointerId);
+  const wasMulti = multiTouch;
+  if (activePointers.size === 0) multiTouch = false;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const tol = e.pointerType === 'touch' ? 14 : 10;
+  if (wasMulti || !dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > tol) return;
+  const rect = cv.getBoundingClientRect();
+  mp.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+  ray.setFromCamera(mp, cam);
+  const hits = ray.intersectObjects(plots.concat(showH ? hitTargets : []));
+  const o = hits[0] && hits[0].object;
+  pick(o ? (o.userData.plot || o) : null);
+});
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) pick(null); });
+
+function setSold(v) {
+  if (!sel) return;
+  if (v) st[sel.userData.id] = true; else delete st[sel.userData.id];
+  try { localStorage.setItem('plotSold', JSON.stringify(st)); } catch (e) {}
+  paintPlot(sel);
+  showPop(sel);
+  counts();
+}
+document.getElementById('bS').onclick = () => setSold(true);
+document.getElementById('bF').onclick = () => setSold(false);
+document.getElementById('bX').onclick = () => pick(null);
+
+// =========================================================================
+// 12B. CINEMATIC DRONE TOUR (ALL ROADS, GATE, PARK, BUILDINGS & CANAL)
+// =========================================================================
+const DRONE_SHOTS = [
+  { pos: [-70, 27, 112],  look: [-10, 4, 42],     label: 'Aerial Arrival · Canal & Colony' },
+  { pos: [-44, 13.5, 76], look: [-27.8, 4.5, 52], label: 'Canal Road & Main Gate' },
+  { pos: [-27.8, 16, 48], look: [-27.8, 4, 6],    label: 'Site A & Block M Avenue' },
+  { pos: [-27.8, 14, -4], look: [-35, 4.5, -24],  label: 'Site A Houses & Road' },
+  { pos: [-29, 17, -28],  look: [-16.5, 2.5, -48],label: 'Colony Park & Fountain' },
+  { pos: [-2, 18.5, -56], look: [12, 4.5, -34],   label: 'Upper Block Buildings' },
+  { pos: [20, 16, -15],   look: [48, 4, -2],      label: 'Colony Cross Road' },
+  { pos: [68.7, 17, -24], look: [38, 4.5, 16],    label: 'Chak Road & Site B' },
+  { pos: [64, 15, 74],    look: [22, 4, 42],      label: 'Canal Bridge & Frontage' },
+  { pos: [31.2, 15.5, 48],look: [26, 4.5, 0],     label: 'Block R & Site B Road' },
+  { pos: [4.2, 16, -2],   look: [2, 4, 34],       label: 'Block M & R Central Lane' },
+  { pos: [42, 46, 108],   look: [-4, 2, 10],      label: 'Full Colony Panorama' },
+];
+const dronePosCurve = new THREE.CatmullRomCurve3(
+  DRONE_SHOTS.map(s => new THREE.Vector3(...s.pos)), true, 'centripetal', 0.5
+);
+const droneLookCurve = new THREE.CatmullRomCurve3(
+  DRONE_SHOTS.map(s => new THREE.Vector3(...s.look)), true, 'centripetal', 0.5
+);
+const DRONE_DURATION = 56; // seconds per full cinematic loop
+let droneActive = false;
+let droneU = 0;
+let droneBlend = 0;
+let lastShotLabel = '';
+const _dStartPos = new THREE.Vector3();
+const _dStartTgt = new THREE.Vector3();
+const _dPos = new THREE.Vector3();
+const _dLook = new THREE.Vector3();
+const droneBtn = document.getElementById('droneBtn');
+const droneText = document.getElementById('droneText');
+const droneLabel = document.getElementById('droneLabel');
+
+function setDrone(on) {
+  droneActive = on;
+  document.body.classList.toggle('drone-on', on);
+  droneBtn.setAttribute('aria-pressed', String(on));
+  droneText.textContent = on ? 'Stop Drone' : 'Cinematic Drone Shot';
+  if (on) {
+    if (introActive) finishIntro();
+    if (hoveredPlot) updateHoverTarget(null);
+    pick(null); // close plot popup for unobstructed movie shot
+    droneU = 0;
+    droneBlend = 0;
+    _dStartPos.copy(cam.position);
+    _dStartTgt.copy(ctl.target);
+    lastShotLabel = '';
+  }
+}
+droneBtn.onclick = () => setDrone(!droneActive);
+// Immediately hand control back to user if they drag/zoom/pan
+ctl.addEventListener('start', () => {
+  if (introActive) finishIntro();
+  if (droneActive) setDrone(false);
+});
+
+// =========================================================================
+// 12C. CLOUD-DIVE INTRO REVEAL (DESCENDS THROUGH CLOUDS ON OPEN / RELOAD)
+// =========================================================================
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cloudVeil = document.getElementById('cloudVeil');
+const introCloudGroup = new THREE.Group();
+const introClouds = [];
+let introActive = false;
+let introT = 0;
+const INTRO_DURATION = 3.8; // seconds diving from above clouds down to buildings
+const _introStartPos = new THREE.Vector3(-8, 178, 38);
+const _introStartTgt = new THREE.Vector3(0, 4, 14);
+const _introEndPos = new THREE.Vector3();
+const _introEndTgt = new THREE.Vector3(0, 2, 12);
+let baseFov = 42;
+
+{
+  // Fluffy multi-lobe cloud puff canvas texture (zero external files!)
+  const [ck, cg] = makeCanvas(256, 128);
+  const lobes = [
+    [128, 66, 66], [76, 74, 48], [180, 74, 48], [104, 48, 42], [156, 50, 42]
+  ];
+  lobes.forEach(([lx, ly, lr]) => {
+    const gr = cg.createRadialGradient(lx, ly, lr * 0.12, lx, ly, lr);
+    gr.addColorStop(0, 'rgba(255,255,255,0.96)');
+    gr.addColorStop(0.55, 'rgba(240,247,255,0.68)');
+    gr.addColorStop(1, 'rgba(225,238,250,0)');
+    cg.fillStyle = gr;
+    cg.beginPath(); cg.arc(lx, ly, lr, 0, Math.PI * 2); cg.fill();
+  });
+  const introCloudTex = new THREE.CanvasTexture(ck);
+  introCloudTex.encoding = THREE.sRGBEncoding;
+
+  // 10 layered fluffy puffs along the camera's descent path that part sideways!
+  const puffs = [
+    [-22, 126, 26, 86, 46, -1], [24, 130, 32, 92, 48, 1],
+    [0,   142, 34, 108, 56, 1], [-18, 104, 48, 78, 42, -1],
+    [22,  102, 52, 82, 44, 1],  [-38, 114, 40, 88, 46, -1],
+    [40,  112, 42, 84, 44, 1],  [-6,  92, 62, 74, 40, -1],
+    [14,  88, 68, 70, 38, 1],   [0,   118, 14, 96, 50, -1],
+  ];
+  puffs.forEach(([px0, py0, pz0, sw, sh, dir]) => {
+    const mat = new THREE.SpriteMaterial({
+      map: introCloudTex, transparent: true, opacity: 0.92, depthWrite: false, fog: false
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.position.set(px0, py0, pz0);
+    sp.scale.set(sw, sh, 1);
+    introCloudGroup.add(sp);
+    introClouds.push({ sp, mat, baseX: px0, dir });
+  });
+  sc.add(introCloudGroup);
+}
+
+function getHeroPose() {
+  const aspect = (window.innerWidth || 1) / Math.max(1, window.innerHeight || 1);
+  const distScale = aspect < 1 ? Math.min(1.62, 1 / Math.pow(aspect, 0.52)) : 1;
+  const tgt = new THREE.Vector3(0, 2, 12);
+  const pos = new THREE.Vector3(-58, 76, 118).sub(tgt).multiplyScalar(distScale).add(tgt);
+  return { pos, tgt };
+}
+
+function finishIntro() {
+  introActive = false;
+  introCloudGroup.visible = false;
+  cloudVeil.classList.remove('show');
+  cloudVeil.style.display = 'none';
+  cam.fov = baseFov;
+  cam.updateProjectionMatrix();
+}
+
+function startIntroDive() {
+  const hero = getHeroPose();
+  _introEndPos.copy(hero.pos);
+  _introEndTgt.copy(hero.tgt);
+  if (reducedMotion) {
+    finishIntro();
+    cam.position.copy(hero.pos);
+    ctl.target.copy(hero.tgt);
+    ctl.update();
+    return;
+  }
+  introActive = true;
+  introT = 0;
+  introCloudGroup.visible = true;
+  cloudVeil.style.display = 'block';
+  cloudVeil.classList.add('show');
+  cam.position.copy(_introStartPos);
+  ctl.target.copy(_introStartTgt);
+  cam.fov = Math.min(62, baseFov + 10);
+  cam.updateProjectionMatrix();
+  ctl.update();
+  // Begin parting the soft screen mist immediately after first frame
+  setTimeout(() => cloudVeil.classList.remove('show'), 220);
+}
+
+// Aspect-aware responsive camera framing
+function responsiveCameraReset() {
+  const hero = getHeroPose();
+  cam.position.copy(hero.pos);
+  ctl.target.copy(hero.tgt);
+  ctl.update();
+}
+
+function resize() {
+  const w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const aspect = w / Math.max(1, h);
+  R.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5));
+  R.setSize(w, h, false);
+  cam.aspect = aspect;
+  baseFov = aspect < 0.7 ? 54 : aspect < 1 ? 48 : 42;
+  if (!introActive) cam.fov = baseFov;
+  ctl.maxDistance = aspect < 1 ? 390 : 300;
+  cam.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(() => { resize(); if (!introActive && !droneActive) responsiveCameraReset(); }, 120));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+// Init — launch straight into the cloud-dive reveal on every open / reload!
+updateClimate(0);
+counts();
+resize();
+startIntroDive();
+
+// Auto-fade gesture hint after 8 seconds (after cloud reveal completes)
+setTimeout(() => { const h = document.getElementById('hint'); if (h) h.classList.add('fade'); }, 8000);
+
+// Fade out loader quickly so user sees the cloud descent right away
+requestAnimationFrame(() => {
+  R.render(sc, cam);
+  setTimeout(() => document.getElementById('loader').classList.add('done'), 100);
+});
+
+// =========================================================================
+// 13. ANIMATION LOOP (AUTO CLIMATE, RAIN, CLOUDS, WATER, TRAFFIC, BIRDS)
+// =========================================================================
+const clock = new THREE.Clock();
+(function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // Automatic 24-hour cycle (~96s per full day: Subah -> Dopahar -> Shaam -> Raat) + weather wave
+  simHour = (simHour + dt * 0.25) % 24;
+  weatherClock += dt;
+  const { rainAmt } = updateClimate(t);
+
+  // Flowing canal water
+  waterTex.offset.x = (t * (0.032 + rainAmt * 0.02)) % 1;
+  waterBump.offset.x = (t * (0.045 + rainAmt * 0.03)) % 1;
+  waterBump.offset.y = Math.sin(t * 0.4) * 0.04;
+
+  // Park fountain shimmer
+  if (fountainJet) {
+    fountainJet.scale.y = 0.88 + Math.sin(t * 6.5) * 0.14;
+    fountainJet.rotation.y = t * 1.4;
+  }
+
+  // Drifting 3D clouds
+  const cBoost = 1 + rainAmt * 1.4;
+  for (let i = 0; i < clouds.length; i++) {
+    const cl = clouds[i];
+    cl.grp.position.x += cl.speed * cBoost * dt;
+    if (cl.grp.position.x > 235) cl.grp.position.x = -235;
+  }
+
+  // Falling animated rain streaks when weather turns rainy
+  if (rainMesh.visible) {
+    const arr = rainGeo.attributes.position.array;
+    for (let i = 0; i < rainCount; i++) {
+      const idx = i * 6;
+      const spd = rainSpeeds[i] * dt;
+      arr[idx] -= spd * 0.16;
+      arr[idx + 1] -= spd;
+      if (arr[idx + 1] < 0) {
+        arr[idx] = (Math.random() - 0.5) * 220;
+        arr[idx + 1] = 68 + Math.random() * 14;
+        arr[idx + 2] = (Math.random() - 0.5) * 220 + 10;
+      }
+      arr[idx + 3] = arr[idx] - 0.45;
+      arr[idx + 4] = arr[idx + 1] - 2.9;
+      arr[idx + 5] = arr[idx + 2];
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+  }
+
+  // Wind sway on tree canopies (stronger during rain!)
+  const swayAmp = 1 + rainAmt * 1.5;
+  const swaySpd = 0.85 + rainAmt * 1.1;
+  for (let i = 0; i < animatedCanopies.length; i++) {
+    const c = animatedCanopies[i];
+    c.obj.rotation.z = Math.sin(t * swaySpd + c.phase) * 0.035 * swayAmp;
+    c.obj.rotation.x = Math.cos(t * 0.65 * swaySpd + c.phase) * 0.025 * swayAmp;
+  }
+
+  // Moving Canal Road traffic
+  for (let i = 0; i < movingVehicles.length; i++) {
+    const v = movingVehicles[i];
+    v.mesh.position.x += v.dir * v.speed * dt;
+    if (v.dir > 0 && v.mesh.position.x > v.bound) v.mesh.position.x = -v.bound;
+    if (v.dir < 0 && v.mesh.position.x < -v.bound) v.mesh.position.x = v.bound;
+  }
+
+  // Colony cars entering & exiting through the gates
+  for (let i = 0; i < colonyCars.length; i++) {
+    const cc = colonyCars[i];
+    cc.u = (cc.u + cc.speed * dt) % 1;
+    cc.curve.getPointAt(cc.u, _cPos);
+    cc.curve.getPointAt((cc.u + 0.008) % 1, _cNext);
+    cc.mesh.position.copy(_cPos);
+    cc.mesh.rotation.y = Math.atan2(_cNext.x - _cPos.x, _cNext.z - _cPos.z);
+  }
+
+  // Automatic boom barrier gate opening/closing + LED signal + security guard salute!
+  for (let i = 0; i < gateSystems.length; i++) {
+    const gs = gateSystems[i];
+    let carNear = false;
+    for (let j = 0; j < colonyCars.length; j++) {
+      const p = colonyCars[j].mesh.position;
+      if (Math.abs(p.x - gs.x) < 5.5 && Math.abs(p.z - gs.z) < 11.5) { carNear = true; break; }
+    }
+    const targetOpen = carNear ? 1 : 0;
+    gs.openAmt += (targetOpen - gs.openAmt) * Math.min(1, dt * (carNear ? 4.2 : 2.6));
+    // Negative Z rotation lifts the left-pointing barrier pole smoothly upward!
+    gs.boomPivot.rotation.z = -1.42 * gs.openAmt;
+    // LED signal turns GREEN when open/opening, RED when closed
+    const isGreen = gs.openAmt > 0.35;
+    gs.sigMat.color.setHex(isGreen ? 0x2fd65a : 0xe0322b);
+    gs.sigMat.emissive.setHex(isGreen ? 0x2fd65a : 0xe0322b);
+
+    // Guards: subtle breathing + head watch + crisp salute when a car passes!
+    for (let k = 0; k < gs.guards.length; k++) {
+      const gd = gs.guards[k];
+      const salTarget = carNear && k === 0 ? 1 : 0;
+      gd.salute += (salTarget - gd.salute) * Math.min(1, dt * 6);
+      gd.rArm.rotation.z = gd.salute * 1.15;
+      gd.rArm.rotation.x = -gd.salute * 1.25;
+      gd.head.rotation.y = Math.sin(t * 0.7 + gd.phase) * 0.25;
+    }
+  }
+
+  // Circling birds (take shelter when raining!)
+  for (let i = 0; i < birds.length; i++) {
+    const b = birds[i];
+    b.grp.visible = rainAmt < 0.35;
+    if (!b.grp.visible) continue;
+    b.ang += b.spd * dt;
+    b.grp.position.set(Math.cos(b.ang) * b.rad, b.h + Math.sin(t * 1.3 + i) * 1.2, Math.sin(b.ang) * b.rad + 10);
+    b.grp.rotation.y = -b.ang;
+    const flap = Math.sin(t * 8.5 + i * 1.7) * 0.5;
+    b.wl.rotation.set(-Math.PI / 2, flap, 0);
+    b.wr.rotation.set(-Math.PI / 2, -flap, 0);
+  }
+
+  // Cloud-dive intro animation (dives through parting clouds to reveal the colony on reload!)
+  if (introActive) {
+    introT = Math.min(1, introT + dt / INTRO_DURATION);
+    // Smooth cinematic ease-in-out curve
+    const ease = introT < 0.5
+      ? 4 * introT * introT * introT
+      : 1 - Math.pow(-2 * introT + 2, 3) / 2;
+    cam.position.lerpVectors(_introStartPos, _introEndPos, ease);
+    ctl.target.lerpVectors(_introStartTgt, _introEndTgt, ease);
+    // Subtle wide-angle zoom settle as buildings come into view
+    cam.fov = lerp(Math.min(62, baseFov + 10), baseFov, ease);
+    cam.updateProjectionMatrix();
+
+    // Part the fluffy 3D clouds left/right and fade them out smoothly
+    const part = Math.min(1, introT * 1.18);
+    const fade = Math.max(0, 1 - Math.pow(Math.max(0, (introT - 0.12) / 0.72), 1.4));
+    for (let i = 0; i < introClouds.length; i++) {
+      const c = introClouds[i];
+      c.sp.position.x = c.baseX + c.dir * part * 58;
+      c.mat.opacity = 0.92 * fade;
+    }
+    if (introT >= 1) finishIntro();
+  } else if (droneActive) {
+    droneU = (droneU + dt / DRONE_DURATION) % 1;
+    droneBlend = Math.min(1, droneBlend + dt * 0.9);
+    const ease = 1 - Math.pow(1 - droneBlend, 3);
+    dronePosCurve.getPointAt(droneU, _dPos);
+    droneLookCurve.getPointAt(droneU, _dLook);
+    // Subtle natural drone float
+    _dPos.y += Math.sin(t * 0.9) * 0.35;
+    cam.position.lerpVectors(_dStartPos, _dPos, ease);
+    ctl.target.lerpVectors(_dStartTgt, _dLook, ease);
+
+    const shotIdx = Math.floor(droneU * DRONE_SHOTS.length) % DRONE_SHOTS.length;
+    const lbl = DRONE_SHOTS[shotIdx].label;
+    if (lbl !== lastShotLabel) {
+      lastShotLabel = lbl;
+      droneLabel.textContent = lbl;
+    }
+  }
+
+  // Smooth light-red hover glow fade on buildings / plots
+  const hvGoal = hoveredPlot ? 1 : 0;
+  if (hoverFade !== hvGoal || hoverBox.visible) {
+    hoverFade += (hvGoal - hoverFade) * Math.min(1, dt * 10);
+    if (hoverFade < 0.01 && !hoveredPlot) {
+      hoverFade = 0;
+      hoverBox.visible = false;
+    } else {
+      const pulse = 1 + Math.sin(t * 4.5) * 0.1;
+      hoverFillMat.opacity = 0.26 * hoverFade * pulse;
+      hoverEdgeMat.opacity = 0.88 * hoverFade;
+    }
+  }
+
+  ctl.update();
+  R.render(sc, cam);
+})();
+})();
+</script>
+</body>
+</html>
